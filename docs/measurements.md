@@ -13,6 +13,7 @@ almost entirely from the unit tests.
 | Date | Commit | Tests | Line coverage, JaCoCo | Branch coverage, JaCoCo | Mutants | Killed | Survived | No coverage | Mutation score | PIT duration | Notes |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | 2026-11-26 | `ec2451b` | 70 | 92.3% model · 93.7% rules | 84.6% model · 87.5% rules | 231 | 175 | 35 | 21 | 75.8% | ~6 s | Initial skeleton; killed includes 1 timed-out mutant. **Not the baseline of the experiment**: the starting suite for chapter 5 must be built with the method stated in the thesis. |
+| 2026-11-26 | `b3125e2` | 76 unit + 10 integration | 95.5% model · 93.7% rules | 85.6% model · 87.5% rules | 237 | 186 | 36 | 15 | 78.5% | ~6 s | JPA persistence with optimistic locking. New domain code: `restore`, `version`, `TransferStatus.countsTowardsDailyLimit`. Line coverage of the whole project 96.5% (unit and integration merged). Killed includes 1 timed-out mutant. |
 
 ## First measurement: where mutants survive
 

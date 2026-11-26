@@ -22,11 +22,13 @@ public final class Transfer {
     private final String remittanceInfo;
     private final LocalDateTime createdAt;
     private final LocalDate executionDate;
+    private final Long version;
     private TransferStatus status;
     private String rejectionReason;
 
-    private Transfer(UUID id, Iban debtor, Iban creditor, Money amount, Money fee,
-                     String remittanceInfo, LocalDateTime createdAt, LocalDate executionDate) {
+    private Transfer(UUID id, Iban debtor, Iban creditor, Money amount, Money fee, String remittanceInfo,
+                     LocalDateTime createdAt, LocalDate executionDate, TransferStatus status,
+                     String rejectionReason, Long version) {
         this.id = id;
         this.debtor = debtor;
         this.creditor = creditor;
@@ -35,7 +37,9 @@ public final class Transfer {
         this.remittanceInfo = remittanceInfo;
         this.createdAt = createdAt;
         this.executionDate = executionDate;
-        this.status = TransferStatus.CREATED;
+        this.status = status;
+        this.rejectionReason = rejectionReason;
+        this.version = version;
     }
 
     public static Transfer create(Iban debtor, Iban creditor, Money amount, Money fee,
@@ -63,8 +67,22 @@ public final class Transfer {
         if (executionDate.isBefore(createdAt.toLocalDate())) {
             throw new InvalidAmountException("The execution date precedes the creation date");
         }
-        return new Transfer(UUID.randomUUID(), debtor, creditor, amount, fee,
-                normalizedRemittanceInfo, createdAt, executionDate);
+        return new Transfer(UUID.randomUUID(), debtor, creditor, amount, fee, normalizedRemittanceInfo,
+                createdAt, executionDate, TransferStatus.CREATED, null, null);
+    }
+
+    /**
+     * Rebuilds a transfer from its stored state. The creation rules are not
+     * checked again: they held when the transfer was created.
+     */
+    public static Transfer restore(UUID id, Iban debtor, Iban creditor, Money amount, Money fee,
+                                   String remittanceInfo, LocalDateTime createdAt, LocalDate executionDate,
+                                   TransferStatus status, String rejectionReason, long version) {
+        return new Transfer(Objects.requireNonNull(id, "id"), Objects.requireNonNull(debtor, "debtor"),
+                Objects.requireNonNull(creditor, "creditor"), Objects.requireNonNull(amount, "amount"),
+                Objects.requireNonNull(fee, "fee"), Objects.requireNonNull(remittanceInfo, "remittanceInfo"),
+                Objects.requireNonNull(createdAt, "createdAt"), Objects.requireNonNull(executionDate, "executionDate"),
+                Objects.requireNonNull(status, "status"), rejectionReason, version);
     }
 
     public void authorize() {
@@ -89,9 +107,9 @@ public final class Transfer {
         return amount.plus(fee);
     }
 
-    /** A rejected or cancelled transfer does not count towards the daily limit. */
+    /** See {@link TransferStatus#countsTowardsDailyLimit()}. */
     public boolean countsTowardsDailyLimit() {
-        return status != TransferStatus.REJECTED && status != TransferStatus.CANCELLED;
+        return status.countsTowardsDailyLimit();
     }
 
     private void transitionTo(TransferStatus next) {
@@ -140,5 +158,10 @@ public final class Transfer {
 
     public String rejectionReason() {
         return rejectionReason;
+    }
+
+    /** Version of the stored state this transfer was loaded from; {@code null} if never stored. */
+    public Long version() {
+        return version;
     }
 }

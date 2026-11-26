@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Temporary in-memory implementation, to be replaced by the JPA adapter. */
+/** In-memory implementation used by the unit tests, which need no database. */
 public class InMemoryAccountRepository implements AccountRepository {
 
     private final Map<Iban, Account> accounts = new ConcurrentHashMap<>();

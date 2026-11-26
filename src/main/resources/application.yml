@@ -1,6 +1,13 @@
 spring:
   application:
     name: banking-core
+  # The database connection comes from the environment (SPRING_DATASOURCE_URL,
+  # SPRING_DATASOURCE_USERNAME, SPRING_DATASOURCE_PASSWORD) or, in tests and in the
+  # local run, from the PostgreSQL container. The schema is owned by Flyway.
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
 
 # Case study parameters: values defined for the thesis, not the rules of a real bank.
 banking:

@@ -1,13 +1,13 @@
 package io.github.manuel98j.banking.config;
 
-import io.github.manuel98j.banking.adapter.out.memory.InMemoryAccountRepository;
-import io.github.manuel98j.banking.adapter.out.memory.InMemoryTransferRepository;
+import io.github.manuel98j.banking.adapter.out.persistence.AccountJpaRepository;
+import io.github.manuel98j.banking.adapter.out.persistence.JpaAccountRepository;
+import io.github.manuel98j.banking.adapter.out.persistence.JpaTransferRepository;
+import io.github.manuel98j.banking.adapter.out.persistence.TransferJpaRepository;
 import io.github.manuel98j.banking.application.port.in.SubmitTransferUseCase;
 import io.github.manuel98j.banking.application.port.out.AccountRepository;
 import io.github.manuel98j.banking.application.port.out.TransferRepository;
 import io.github.manuel98j.banking.application.service.SubmitTransferService;
-import io.github.manuel98j.banking.domain.model.Account;
-import io.github.manuel98j.banking.domain.model.Iban;
 import io.github.manuel98j.banking.domain.model.Money;
 import io.github.manuel98j.banking.domain.rules.BusinessCalendar;
 import io.github.manuel98j.banking.domain.rules.FeeCalculator;
@@ -15,6 +15,8 @@ import io.github.manuel98j.banking.domain.rules.LimitPolicy;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -56,25 +58,20 @@ public class DomainConfiguration {
     }
 
     @Bean
-    AccountRepository accountRepository() {
-        InMemoryAccountRepository repository = new InMemoryAccountRepository();
-        // demo accounts with the sample IBANs published in the standards, no real data
-        repository.save(new Account(
-                Iban.of("IT60X0542811101000000123456"), "Demo account A", Money.euro("10000.00")));
-        repository.save(new Account(
-                Iban.of("DE89370400440532013000"), "Demo account B", Money.euro("2500.00")));
-        return repository;
+    AccountRepository accountRepository(AccountJpaRepository rows) {
+        return new JpaAccountRepository(rows);
     }
 
     @Bean
-    TransferRepository transferRepository() {
-        return new InMemoryTransferRepository();
+    TransferRepository transferRepository(TransferJpaRepository rows) {
+        return new JpaTransferRepository(rows);
     }
 
     @Bean
     SubmitTransferUseCase submitTransfer(AccountRepository accounts, TransferRepository transfers,
-                                         LimitPolicy limits, FeeCalculator fees,
-                                         BusinessCalendar calendar, Clock clock) {
-        return new SubmitTransferService(accounts, transfers, limits, fees, calendar, clock);
+                                         LimitPolicy limits, FeeCalculator fees, BusinessCalendar calendar,
+                                         Clock clock, PlatformTransactionManager transactionManager) {
+        SubmitTransferService service = new SubmitTransferService(accounts, transfers, limits, fees, calendar, clock);
+        return new TransactionalSubmitTransferUseCase(service, new TransactionTemplate(transactionManager));
     }
 }

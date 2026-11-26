@@ -11,6 +11,7 @@ import io.github.manuel98j.banking.domain.rules.FeeCalculator;
 import io.github.manuel98j.banking.domain.rules.LimitPolicy;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -22,6 +23,8 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.Set;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -80,6 +83,25 @@ class TransferControllerTest {
                          "amount": "10.00"}
                         """))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void aConcurrentUpdateReturns409WithoutInternalDetails() throws Exception {
+        MockMvc conflicting = MockMvcBuilders
+                .standaloneSetup(new TransferController(command -> {
+                    throw new OptimisticLockingFailureException("Row was updated by another transaction: AccountEntity");
+                }))
+                .setControllerAdvice(new ApiExceptionHandler())
+                .build();
+
+        conflicting.perform(post("/api/transfers").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"debtorIban": "IT60X0542811101000000123456",
+                         "creditorIban": "DE89370400440532013000",
+                         "amount": "100.00"}
+                        """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value("Concurrent update"))
+                .andExpect(jsonPath("$.detail").value(not(containsString("AccountEntity"))));
     }
 
     @Test

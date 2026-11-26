@@ -16,7 +16,9 @@ systems of real banks.
 
 ## Requirements and commands
 
-JDK 21 and Maven 3.9. If your default JDK is a different version:
+JDK 21, Maven 3.9 and Docker. Docker is needed by the integration tests and by the
+local run, which start PostgreSQL in a container with Testcontainers. If your
+default JDK is a different version:
 
 ```bash
 export JAVA_HOME=$(/usr/libexec/java_home -v 21)
@@ -24,11 +26,16 @@ export JAVA_HOME=$(/usr/libexec/java_home -v 21)
 
 | Command | What it does |
 |---|---|
-| `mvn verify` | tests, JaCoCo report in `target/site/jacoco`, line coverage threshold |
+| `mvn test` | unit tests only (`*Test`): no Docker, a few seconds |
+| `mvn verify` | unit and integration tests (`*IT`, PostgreSQL in a container), JaCoCo report of both in `target/site/jacoco`, line coverage threshold |
 | `mvn -Pmutation verify` | same as above, plus mutation testing with PIT: report in `target/pit-reports`, mutation score threshold |
-| `mvn spring-boot:run` | starts the application on port 8080 |
+| `mvn spring-boot:test-run` | starts the application on port 8080 with PostgreSQL in a container and two demo accounts |
 
-Example request with the demo accounts loaded at startup:
+To run against an existing PostgreSQL instead, set `SPRING_DATASOURCE_URL`,
+`SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD` and use
+`mvn spring-boot:run`. Flyway creates the schema at startup.
+
+Example request with the demo accounts of `mvn spring-boot:test-run`:
 
 ```bash
 curl -s -X POST localhost:8080/api/transfers -H 'Content-Type: application/json' \
@@ -47,8 +54,21 @@ fast and mutation testing focuses on the rules.
 | `domain.exception` | domain rule violations |
 | `application` | inbound and outbound ports, `SubmitTransferService` |
 | `adapter.in.web` | REST API, errors as RFC 9457 problem details |
-| `adapter.out.memory` | temporary in-memory repositories |
-| `config` | the only place where the domain meets Spring |
+| `adapter.out.persistence` | JPA entities, Spring Data repositories and the adapters that implement the outbound ports on PostgreSQL |
+| `config` | the only place where the domain meets Spring, including the transaction around each submission |
+
+The database schema is versioned with Flyway in `src/main/resources/db/migration`;
+Hibernate only validates it. The unit tests use in-memory repositories, which live
+in the test sources.
+
+## Consistency of balances
+
+Every account carries a version, and the JPA adapter stores it with optimistic
+locking: if two submissions debit the same account at the same time, only the
+first one is stored and the other fails, so no debit is ever lost. The API answers
+`409 Conflict` and the request can be retried. Since every transfer debits its
+account, the same version also protects the daily limit check. The debit and the
+new transfer are stored in one transaction.
 
 ## Domain rules and sources
 
@@ -65,14 +85,11 @@ fast and mutation testing focuses on the rules.
 ## Measurements
 
 Record the results of every measurement in [`docs/measurements.md`](docs/measurements.md).
-The pipeline in `.github/workflows/ci.yml` runs tests and coverage on every push,
-then mutation testing, and fails if either of the thresholds defined in `pom.xml`
-is not met.
+The pipeline in `.github/workflows/ci.yml` runs unit and integration tests with
+coverage on every push, then mutation testing, and fails if either of the
+thresholds defined in `pom.xml` is not met.
 
 ## Next steps
 
-- Persistence: JPA adapter on PostgreSQL, schema migrations, optimistic locking
-  for balance consistency, integration tests with Testcontainers (tag
-  `integration`, excluded from the fast build).
 - Execution of transfers on their execution date and credit to the creditor.
 - Building the baseline test suite for the experiment in chapter 5.

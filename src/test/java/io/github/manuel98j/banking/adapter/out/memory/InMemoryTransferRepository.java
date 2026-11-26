@@ -11,7 +11,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Temporary in-memory implementation, to be replaced by the JPA adapter. */
+/** In-memory implementation used by the unit tests, which need no database. */
 public class InMemoryTransferRepository implements TransferRepository {
 
     private final Map<UUID, Transfer> transfers = new ConcurrentHashMap<>();

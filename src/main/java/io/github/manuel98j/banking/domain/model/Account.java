@@ -9,26 +9,39 @@ import java.util.Objects;
 /**
  * Current account without overdraft: the balance cannot go below zero.
  *
- * <p>Balance consistency under concurrent operations is not handled here but in
- * the persistence layer (optimistic locking), to be introduced together with
- * the JPA adapter.
+ * <p>Balance consistency under concurrent operations is guaranteed by the
+ * persistence layer with optimistic locking: every account carries the
+ * {@link #version()} it was loaded with, and storing an account whose version
+ * is no longer current fails. Domain rules never read the version.
  */
 public final class Account {
 
     private final Iban iban;
     private final String holder;
+    private final Long version;
     private Money balance;
     private boolean active;
 
+    /** Opens a new, active account that has not been stored yet. */
     public Account(Iban iban, String holder, Money initialBalance) {
+        this(iban, holder, initialBalance, true, null);
+    }
+
+    private Account(Iban iban, String holder, Money balance, boolean active, Long version) {
         this.iban = Objects.requireNonNull(iban, "iban");
         this.holder = Objects.requireNonNull(holder, "holder");
-        Objects.requireNonNull(initialBalance, "initialBalance");
-        if (initialBalance.isNegative()) {
-            throw new InvalidAmountException("The initial balance cannot be negative");
+        Objects.requireNonNull(balance, "balance");
+        if (balance.isNegative()) {
+            throw new InvalidAmountException("The balance cannot be negative");
         }
-        this.balance = initialBalance;
-        this.active = true;
+        this.balance = balance;
+        this.active = active;
+        this.version = version;
+    }
+
+    /** Rebuilds an account from its stored state. */
+    public static Account restore(Iban iban, String holder, Money balance, boolean active, long version) {
+        return new Account(iban, holder, balance, active, version);
     }
 
     public void debit(Money amount) {
@@ -85,5 +98,10 @@ public final class Account {
 
     public boolean isActive() {
         return active;
+    }
+
+    /** Version of the stored state this account was loaded from; {@code null} if never stored. */
+    public Long version() {
+        return version;
     }
 }

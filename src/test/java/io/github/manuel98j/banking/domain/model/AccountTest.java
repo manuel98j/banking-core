@@ -49,4 +49,23 @@ class AccountTest {
     void rejectsNegativeInitialBalance() {
         assertThatThrownBy(() -> account("-1.00")).isInstanceOf(InvalidAmountException.class);
     }
+
+    @Test
+    void aNewAccountIsActiveAndHasNoVersion() {
+        Account account = account("1.00");
+
+        assertThat(account.isActive()).isTrue();
+        assertThat(account.version()).isNull();
+    }
+
+    @Test
+    void restoresTheStoredState() {
+        Account account = Account.restore(Iban.of("IT60X0542811101000000123456"), "John Smith",
+                Money.euro("42.00"), false, 7);
+
+        assertThat(account.holder()).isEqualTo("John Smith");
+        assertThat(account.balance()).isEqualTo(Money.euro("42.00"));
+        assertThat(account.isActive()).isFalse();
+        assertThat(account.version()).isEqualTo(7L);
+    }
 }

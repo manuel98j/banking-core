@@ -16,7 +16,8 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - name: Tests and line coverage threshold (JaCoCo)
+      # the runner has Docker, which the integration tests use for PostgreSQL
+      - name: Unit and integration tests, line coverage threshold (JaCoCo)
         run: mvn -B verify
       - name: Upload coverage report
         if: always()
@@ -36,8 +37,10 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      # PIT mutates the domain only, so the integration tests and coverage already
+      # checked by the previous job are skipped here
       - name: Mutation testing and mutation score threshold (PIT)
-        run: mvn -B -Pmutation verify
+        run: mvn -B -Pmutation verify -DskipITs -Djacoco.skip=true
       - name: Upload PIT report
         if: always()
         uses: actions/upload-artifact@v4

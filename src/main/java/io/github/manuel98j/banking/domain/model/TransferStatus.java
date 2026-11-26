@@ -38,4 +38,12 @@ public enum TransferStatus {
     public boolean isFinal() {
         return TRANSITIONS.get(this).isEmpty();
     }
+
+    /**
+     * A rejected or cancelled transfer does not count towards the daily limit;
+     * every other transfer does, whether or not it has been executed yet.
+     */
+    public boolean countsTowardsDailyLimit() {
+        return this != REJECTED && this != CANCELLED;
+    }
 }

@@ -6,7 +6,9 @@ Always record the commit, so that every number stays reproducible.
 Commands: `mvn verify` (coverage, report in `target/site/jacoco`) and
 `mvn -Pmutation verify` (mutation testing, report in `target/pit-reports`).
 PIT scope: classes and tests in the `io.github.manuel98j.banking.domain`
-package, default mutation operators (`DEFAULTS`).
+package, default mutation operators (`DEFAULTS`). From the second measurement on,
+JaCoCo coverage merges unit and integration tests; the domain figures below come
+almost entirely from the unit tests.
 
 | Date | Commit | Tests | Line coverage, JaCoCo | Branch coverage, JaCoCo | Mutants | Killed | Survived | No coverage | Mutation score | PIT duration | Notes |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -24,3 +26,13 @@ Survivors by operator: `ConditionalsBoundaryMutator` 11, `MathMutator` 11,
   some mutations give the same result in those years.
 - **Uncovered mutants**: getters and defensive checks never exercised by the
   domain tests.
+
+## Manual mutants outside PIT's scope
+
+PIT mutates the domain only. While adding persistence, two defects were injected by
+hand into the adapters, run against the integration tests and then reverted.
+
+| Defect injected | Outcome |
+|---|---|
+| `TransactionalSubmitTransferUseCase` calls the service without a transaction | **Survived** the first version of the integration tests, although every line of the class was covered: no test made a submission fail after the debit. Killed by `SubmitTransferIT.aFailureAfterTheDebitRollsTheDebitBack`, added for this reason (balance 899.50 instead of 1000.00). |
+| `@Version` removed from `AccountEntity` | Killed, but for an unrelated reason: the `version` column is `NOT NULL`, so storing a new account fails while the tests prepare their data. The concurrency assertion is never reached. |

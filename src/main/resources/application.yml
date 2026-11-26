@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: banking-core
+
+# Case study parameters: values defined for the thesis, not the rules of a real bank.
+banking:
+  time-zone: Europe/Rome
+  cut-off-time: "16:00"
+  limits:
+    per-transaction: "15000.00"
+    daily: "30000.00"
+  fees:
+    sepa: "0.50"
+    non-sepa:
+      rate: "0.0015"
+      minimum: "5.00"
+      maximum: "50.00"

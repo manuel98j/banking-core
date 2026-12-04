@@ -77,7 +77,7 @@ new transfer are stored in one transaction.
 | IBAN validation: structure, length by country, mod-97 check digits | ISO 13616, ISO 7064 |
 | Remittance information of at most 140 characters | SEPA Credit Transfer scheme (European Payments Council) |
 | List of SEPA countries | European Payments Council |
-| Closing days: 1/1, Good Friday, Easter Monday, 1/5, 25 and 26/12 | TARGET2 calendar, European Central Bank |
+| Closing days: Saturday, Sunday, 1/1, Good Friday, Easter Monday, 1/5, 25 and 26/12 | TARGET closing days of T2, European Central Bank |
 | Rounding to two decimals with `HALF_EVEN` | banker's rounding |
 | Withholding tax on interest (parameter, 26% in Italy) | Italian tax law |
 | Amount limits, fees, cut-off time, interest rate | parameters defined for the thesis |

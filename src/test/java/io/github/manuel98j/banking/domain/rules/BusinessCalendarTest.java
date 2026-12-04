@@ -22,8 +22,8 @@ class BusinessCalendarTest {
     }
 
     @Test
-    void target2Holidays() {
-        assertThat(BusinessCalendar.target2Holidays(2027)).containsExactlyInAnyOrder(
+    void targetClosingDays() {
+        assertThat(BusinessCalendar.targetClosingDays(2027)).containsExactlyInAnyOrder(
                 LocalDate.of(2027, 1, 1),
                 LocalDate.of(2027, 3, 26),
                 LocalDate.of(2027, 3, 29),

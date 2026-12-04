@@ -48,4 +48,10 @@ public class JpaTransferRepository implements TransferRepository {
         BigDecimal total = rows.sumAmounts(debtor.value(), start, start.plusDays(1), COUNTING_TOWARDS_DAILY_LIMIT);
         return total == null ? Money.zeroEuro() : Money.of(total, EURO);
     }
+
+    /** The query applies the rule of {@link Transfer#isDueOn}: authorized, execution date up to the day. */
+    @Override
+    public List<UUID> findIdsDueOn(LocalDate day) {
+        return rows.findIdsWithExecutionDateUpTo(TransferStatus.AUTHORIZED, day);
+    }
 }

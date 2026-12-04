@@ -13,6 +13,11 @@ spring:
 banking:
   time-zone: Europe/Rome
   cut-off-time: "16:00"
+  execution:
+    # Execution of due transfers: weekdays at 16:30, in the time zone above. Keep it
+    # after the cut-off time, or transfers submitted in between wait for the next run.
+    # TARGET closing days are skipped by the service. "-" disables it.
+    cron: "0 30 16 * * MON-FRI"
   limits:
     per-transaction: "15000.00"
     daily: "30000.00"

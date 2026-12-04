@@ -107,6 +107,14 @@ public final class Transfer {
         return amount.plus(fee);
     }
 
+    /**
+     * Whether the transfer must be executed on the given day: it is authorized and its
+     * execution date is that day or an earlier one (an execution run may have been missed).
+     */
+    public boolean isDueOn(LocalDate day) {
+        return status == TransferStatus.AUTHORIZED && !executionDate.isAfter(day);
+    }
+
     /** See {@link TransferStatus#countsTowardsDailyLimit()}. */
     public boolean countsTowardsDailyLimit() {
         return status.countsTowardsDailyLimit();

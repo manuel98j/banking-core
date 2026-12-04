@@ -16,6 +16,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -26,7 +27,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * test-managed transaction: every repository call commits on its own, as in
  * production, so optimistic locking really takes place.
  */
-@SpringBootTest
+@SpringBootTest(properties = "banking.execution.cron=-")
 @Import(PostgresContainerConfiguration.class)
 class PersistenceIT {
 
@@ -123,6 +124,30 @@ class PersistenceIT {
     @Test
     void theDailyTotalIsZeroWithoutTransfers() {
         assertThat(transfers.totalSubmittedOn(DEBTOR, MORNING.toLocalDate())).isEqualTo(Money.zeroEuro());
+    }
+
+    @Test
+    void theDueTransfersAreTheAuthorizedOnesUpToTheDayOldestFirst() {
+        Transfer dueToday = authorized(MORNING, MORNING.toLocalDate());
+        Transfer missedYesterday = authorized(MORNING.minusDays(2), MORNING.toLocalDate().minusDays(1));
+        authorized(MORNING, MORNING.toLocalDate().plusDays(1));
+        Transfer executed = Transfer.create(DEBTOR, CREDITOR, Money.euro("1.00"), Money.euro("0.50"), "x",
+                MORNING, MORNING.toLocalDate());
+        executed.authorize();
+        executed.execute();
+        transfers.save(executed);
+        transfers.save(transfer(DEBTOR, "1.00", MORNING));
+
+        assertThat(transfers.findIdsDueOn(MORNING.toLocalDate()))
+                .containsExactly(missedYesterday.id(), dueToday.id());
+    }
+
+    private Transfer authorized(LocalDateTime createdAt, LocalDate executionDate) {
+        Transfer transfer = Transfer.create(DEBTOR, CREDITOR, Money.euro("1.00"), Money.euro("0.50"), "x",
+                createdAt, executionDate);
+        transfer.authorize();
+        transfers.save(transfer);
+        return transfer;
     }
 
     private static Transfer transfer(Iban debtor, String amount, LocalDateTime createdAt) {

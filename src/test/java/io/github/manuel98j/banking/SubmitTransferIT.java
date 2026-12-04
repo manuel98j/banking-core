@@ -34,7 +34,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 
 /** The whole submission, from the use case to PostgreSQL, with the real configuration. */
-@SpringBootTest
+@SpringBootTest(properties = "banking.execution.cron=-")
 @Import(PostgresContainerConfiguration.class)
 class SubmitTransferIT {
 

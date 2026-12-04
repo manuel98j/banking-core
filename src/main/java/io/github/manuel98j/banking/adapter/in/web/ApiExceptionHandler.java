@@ -2,6 +2,7 @@ package io.github.manuel98j.banking.adapter.in.web;
 
 import io.github.manuel98j.banking.domain.exception.AccountNotFoundException;
 import io.github.manuel98j.banking.domain.exception.DomainRuleViolationException;
+import io.github.manuel98j.banking.domain.exception.TransferNotFoundException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
@@ -19,6 +20,11 @@ public class ApiExceptionHandler {
     @ExceptionHandler(AccountNotFoundException.class)
     public ProblemDetail accountNotFound(AccountNotFoundException e) {
         return problem(NOT_FOUND, "Account not found", e);
+    }
+
+    @ExceptionHandler(TransferNotFoundException.class)
+    public ProblemDetail transferNotFound(TransferNotFoundException e) {
+        return problem(NOT_FOUND, "Transfer not found", e);
     }
 
     @ExceptionHandler(DomainRuleViolationException.class)

@@ -6,8 +6,10 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 
 /** Spring Data access to the {@code transfer} table. */
@@ -24,4 +26,11 @@ public interface TransferJpaRepository extends JpaRepository<TransferEntity, UUI
               and t.status in :statuses""")
     BigDecimal sumAmounts(@Param("debtorIban") String debtorIban, @Param("from") LocalDateTime from,
                           @Param("to") LocalDateTime to, @Param("statuses") Collection<TransferStatus> statuses);
+
+    /** Identifiers of the transfers with the given status and an execution date up to {@code day}, oldest first. */
+    @Query("""
+            select t.id from TransferEntity t
+            where t.status = :status and t.executionDate <= :day
+            order by t.createdAt, t.id""")
+    List<UUID> findIdsWithExecutionDateUpTo(@Param("status") TransferStatus status, @Param("day") LocalDate day);
 }

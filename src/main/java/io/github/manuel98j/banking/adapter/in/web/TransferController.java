@@ -1,5 +1,6 @@
 package io.github.manuel98j.banking.adapter.in.web;
 
+import io.github.manuel98j.banking.application.port.in.CancelTransferUseCase;
 import io.github.manuel98j.banking.application.port.in.SubmitTransferUseCase;
 import io.github.manuel98j.banking.application.port.in.SubmitTransferUseCase.SubmitTransferCommand;
 import io.github.manuel98j.banking.domain.model.Transfer;
@@ -8,6 +9,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -21,9 +23,11 @@ import java.util.UUID;
 public class TransferController {
 
     private final SubmitTransferUseCase submitTransfer;
+    private final CancelTransferUseCase cancelTransfer;
 
-    public TransferController(SubmitTransferUseCase submitTransfer) {
+    public TransferController(SubmitTransferUseCase submitTransfer, CancelTransferUseCase cancelTransfer) {
         this.submitTransfer = submitTransfer;
+        this.cancelTransfer = cancelTransfer;
     }
 
     @PostMapping
@@ -31,6 +35,11 @@ public class TransferController {
         Transfer transfer = submitTransfer.submit(new SubmitTransferCommand(
                 request.debtorIban(), request.creditorIban(), request.amount(), request.remittanceInfo()));
         return ResponseEntity.status(HttpStatus.CREATED).body(TransferResponse.from(transfer));
+    }
+
+    @PostMapping("/{id}/cancel")
+    public TransferResponse cancel(@PathVariable UUID id) {
+        return TransferResponse.from(cancelTransfer.cancel(id));
     }
 
     public record TransferRequest(

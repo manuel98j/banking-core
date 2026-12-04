@@ -35,12 +35,27 @@ To run against an existing PostgreSQL instead, set `SPRING_DATASOURCE_URL`,
 `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD` and use
 `mvn spring-boot:run`. Flyway creates the schema at startup.
 
-Example request with the demo accounts of `mvn spring-boot:test-run`:
+Example requests with the demo accounts of `mvn spring-boot:test-run`:
 
 ```bash
 curl -s -X POST localhost:8080/api/transfers -H 'Content-Type: application/json' \
   -d '{"debtorIban":"IT60X0542811101000000123456","creditorIban":"DE89370400440532013000","amount":"250.00","remittanceInfo":"Test"}'
+curl -s -X POST localhost:8080/api/transfers/<id>/cancel
+curl -s -X POST localhost:8080/api/accounts/DE89370400440532013000/block
 ```
+
+## Use cases
+
+| Use case | Actor | Entry point |
+|---|---|---|
+| Submit a transfer: limits, fee, execution date, debit of amount and fee | account holder | `POST /api/transfers` |
+| Cancel a transfer not executed yet, with a full refund to the debtor | account holder | `POST /api/transfers/{id}/cancel` |
+| Execute the transfers due today: an internal creditor is credited, or the transfer is rejected and refunded if the creditor's account is blocked; a transfer towards another bank is considered sent | scheduler | `banking.execution.cron`, weekdays at 16:30; TARGET closing days are skipped |
+| Block or unblock an account | back-office operator | `POST /api/accounts/{iban}/block`, `POST /api/accounts/{iban}/unblock` |
+
+Nothing can be debited or credited on a blocked account, refunds included: a
+cancellation is refused while the debtor's account is blocked, and a rejected
+transfer whose debtor is blocked stays authorized until a later run can refund it.
 
 ## Structure
 
@@ -50,12 +65,13 @@ fast and mutation testing focuses on the rules.
 | Package | Contents |
 |---|---|
 | `domain.model` | `Iban`, `Money`, `Account`, `Transfer`, `TransferStatus` |
-| `domain.rules` | `LimitPolicy`, `FeeCalculator`, `BusinessCalendar`, `InterestCalculator` |
+| `domain.rules` | `LimitPolicy`, `FeeCalculator`, `BusinessCalendar`, `InterestCalculator`, `TransferSettlement` |
 | `domain.exception` | domain rule violations |
-| `application` | inbound and outbound ports, `SubmitTransferService` |
+| `application` | inbound and outbound ports, one service per use case |
 | `adapter.in.web` | REST API, errors as RFC 9457 problem details |
+| `adapter.in.scheduler` | daily execution of due transfers |
 | `adapter.out.persistence` | JPA entities, Spring Data repositories and the adapters that implement the outbound ports on PostgreSQL |
-| `config` | the only place where the domain meets Spring, including the transaction around each submission |
+| `config` | the only place where the domain meets Spring, including the transactions around the use cases |
 
 The database schema is versioned with Flyway in `src/main/resources/db/migration`;
 Hibernate only validates it. The unit tests use in-memory repositories, which live
@@ -68,7 +84,10 @@ locking: if two submissions debit the same account at the same time, only the
 first one is stored and the other fails, so no debit is ever lost. The API answers
 `409 Conflict` and the request can be retried. Since every transfer debits its
 account, the same version also protects the daily limit check. The debit and the
-new transfer are stored in one transaction.
+new transfer are stored in one transaction, and so are the refund and the cancelled
+transfer. The daily execution uses one transaction per transfer: if a transfer
+fails, for example because one of its accounts changed at the same time, only that
+transfer stays authorized and is tried again by the next run.
 
 ## Domain rules and sources
 
@@ -91,5 +110,4 @@ thresholds defined in `pom.xml` is not met.
 
 ## Next steps
 
-- Execution of transfers on their execution date and credit to the creditor.
 - Building the baseline test suite for the experiment in chapter 5.

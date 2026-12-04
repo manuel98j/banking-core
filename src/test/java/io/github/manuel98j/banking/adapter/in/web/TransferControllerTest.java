@@ -2,13 +2,17 @@ package io.github.manuel98j.banking.adapter.in.web;
 
 import io.github.manuel98j.banking.adapter.out.memory.InMemoryAccountRepository;
 import io.github.manuel98j.banking.adapter.out.memory.InMemoryTransferRepository;
+import io.github.manuel98j.banking.application.port.in.SubmitTransferUseCase.SubmitTransferCommand;
+import io.github.manuel98j.banking.application.service.CancelTransferService;
 import io.github.manuel98j.banking.application.service.SubmitTransferService;
 import io.github.manuel98j.banking.domain.model.Account;
 import io.github.manuel98j.banking.domain.model.Iban;
 import io.github.manuel98j.banking.domain.model.Money;
+import io.github.manuel98j.banking.domain.model.Transfer;
 import io.github.manuel98j.banking.domain.rules.BusinessCalendar;
 import io.github.manuel98j.banking.domain.rules.FeeCalculator;
 import io.github.manuel98j.banking.domain.rules.LimitPolicy;
+import io.github.manuel98j.banking.domain.rules.TransferSettlement;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -22,7 +26,9 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.Set;
+import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -31,21 +37,27 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class TransferControllerTest {
 
+    private static final String DEBTOR = "IT60X0542811101000000123456";
+
+    private InMemoryAccountRepository accounts;
+    private SubmitTransferService submitService;
     private MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
         ZoneId rome = ZoneId.of("Europe/Rome");
-        InMemoryAccountRepository accounts = new InMemoryAccountRepository();
-        accounts.save(new Account(Iban.of("IT60X0542811101000000123456"), "Account A", Money.euro("1000.00")));
-        SubmitTransferService service = new SubmitTransferService(accounts, new InMemoryTransferRepository(),
+        accounts = new InMemoryAccountRepository();
+        accounts.save(new Account(Iban.of(DEBTOR), "Account A", Money.euro("1000.00")));
+        InMemoryTransferRepository transfers = new InMemoryTransferRepository();
+        submitService = new SubmitTransferService(accounts, transfers,
                 new LimitPolicy(Money.euro("500.00"), Money.euro("800.00")),
                 new FeeCalculator(Money.euro("0.50"), new BigDecimal("0.0015"),
                         Money.euro("5.00"), Money.euro("50.00")),
                 new BusinessCalendar(LocalTime.of(16, 0), Set.of()),
                 Clock.fixed(LocalDateTime.of(2027, 3, 3, 10, 0).atZone(rome).toInstant(), rome));
+        CancelTransferService cancelService = new CancelTransferService(accounts, transfers, new TransferSettlement());
 
-        mockMvc = MockMvcBuilders.standaloneSetup(new TransferController(service))
+        mockMvc = MockMvcBuilders.standaloneSetup(new TransferController(submitService, cancelService))
                 .setControllerAdvice(new ApiExceptionHandler())
                 .build();
     }
@@ -90,6 +102,8 @@ class TransferControllerTest {
         MockMvc conflicting = MockMvcBuilders
                 .standaloneSetup(new TransferController(command -> {
                     throw new OptimisticLockingFailureException("Row was updated by another transaction: AccountEntity");
+                }, id -> {
+                    throw new UnsupportedOperationException();
                 }))
                 .setControllerAdvice(new ApiExceptionHandler())
                 .build();
@@ -110,5 +124,36 @@ class TransferControllerTest {
                         {"debtorIban": "IT60X0542811101000000123456"}
                         """))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void cancelsATransferAndRefundsTheDebtor() throws Exception {
+        Transfer transfer = submitService.submit(new SubmitTransferCommand(
+                DEBTOR, "DE89370400440532013000", "100.00", "Test"));
+
+        mockMvc.perform(post("/api/transfers/{id}/cancel", transfer.id()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(transfer.id().toString()))
+                .andExpect(jsonPath("$.status").value("CANCELLED"));
+        assertThat(accounts.findByIban(Iban.of(DEBTOR)).orElseThrow().balance())
+                .isEqualTo(Money.euro("1000.00"));
+    }
+
+    @Test
+    void aTransferCannotBeCancelledTwice() throws Exception {
+        Transfer transfer = submitService.submit(new SubmitTransferCommand(
+                DEBTOR, "DE89370400440532013000", "100.00", "Test"));
+        mockMvc.perform(post("/api/transfers/{id}/cancel", transfer.id())).andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/transfers/{id}/cancel", transfer.id()))
+                .andExpect(status().is(422))
+                .andExpect(jsonPath("$.violation").value("IllegalTransitionException"));
+    }
+
+    @Test
+    void cancellingAnUnknownTransferReturns404() throws Exception {
+        mockMvc.perform(post("/api/transfers/{id}/cancel", UUID.randomUUID()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.title").value("Transfer not found"));
     }
 }

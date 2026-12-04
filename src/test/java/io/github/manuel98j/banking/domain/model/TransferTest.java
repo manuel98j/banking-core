@@ -85,6 +85,28 @@ class TransferTest {
     }
 
     @Test
+    void anAuthorizedTransferIsDueFromItsExecutionDateOn() {
+        Transfer transfer = Transfer.create(DEBTOR, CREDITOR, Money.euro("1.00"), Money.euro("0.50"),
+                "x", NOW, TODAY.plusDays(2));
+        transfer.authorize();
+
+        assertThat(transfer.isDueOn(TODAY.plusDays(1))).isFalse();
+        assertThat(transfer.isDueOn(TODAY.plusDays(2))).isTrue();
+        assertThat(transfer.isDueOn(TODAY.plusDays(3))).isTrue();
+    }
+
+    @Test
+    void onlyAnAuthorizedTransferIsDue() {
+        Transfer created = transfer("1.00", "x");
+        Transfer executed = transfer("1.00", "x");
+        executed.authorize();
+        executed.execute();
+
+        assertThat(created.isDueOn(TODAY)).isFalse();
+        assertThat(executed.isDueOn(TODAY)).isFalse();
+    }
+
+    @Test
     void aNewTransferHasNoVersion() {
         assertThat(transfer("1.00", "x").version()).isNull();
     }

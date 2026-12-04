@@ -4,14 +4,23 @@ import io.github.manuel98j.banking.adapter.out.persistence.AccountJpaRepository;
 import io.github.manuel98j.banking.adapter.out.persistence.JpaAccountRepository;
 import io.github.manuel98j.banking.adapter.out.persistence.JpaTransferRepository;
 import io.github.manuel98j.banking.adapter.out.persistence.TransferJpaRepository;
+import io.github.manuel98j.banking.application.port.in.AccountBlockingUseCase;
+import io.github.manuel98j.banking.application.port.in.CancelTransferUseCase;
+import io.github.manuel98j.banking.application.port.in.ExecuteDueTransfersUseCase;
+import io.github.manuel98j.banking.application.port.in.ExecuteTransferUseCase;
 import io.github.manuel98j.banking.application.port.in.SubmitTransferUseCase;
 import io.github.manuel98j.banking.application.port.out.AccountRepository;
 import io.github.manuel98j.banking.application.port.out.TransferRepository;
+import io.github.manuel98j.banking.application.service.AccountBlockingService;
+import io.github.manuel98j.banking.application.service.CancelTransferService;
+import io.github.manuel98j.banking.application.service.ExecuteDueTransfersService;
+import io.github.manuel98j.banking.application.service.ExecuteTransferService;
 import io.github.manuel98j.banking.application.service.SubmitTransferService;
 import io.github.manuel98j.banking.domain.model.Money;
 import io.github.manuel98j.banking.domain.rules.BusinessCalendar;
 import io.github.manuel98j.banking.domain.rules.FeeCalculator;
 import io.github.manuel98j.banking.domain.rules.LimitPolicy;
+import io.github.manuel98j.banking.domain.rules.TransferSettlement;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -68,10 +77,43 @@ public class DomainConfiguration {
     }
 
     @Bean
+    TransferSettlement transferSettlement() {
+        return new TransferSettlement();
+    }
+
+    @Bean
     SubmitTransferUseCase submitTransfer(AccountRepository accounts, TransferRepository transfers,
                                          LimitPolicy limits, FeeCalculator fees, BusinessCalendar calendar,
                                          Clock clock, PlatformTransactionManager transactionManager) {
         SubmitTransferService service = new SubmitTransferService(accounts, transfers, limits, fees, calendar, clock);
         return new TransactionalSubmitTransferUseCase(service, new TransactionTemplate(transactionManager));
+    }
+
+    @Bean
+    CancelTransferUseCase cancelTransfer(AccountRepository accounts, TransferRepository transfers,
+                                         TransferSettlement settlement,
+                                         PlatformTransactionManager transactionManager) {
+        CancelTransferService service = new CancelTransferService(accounts, transfers, settlement);
+        return new TransactionalCancelTransferUseCase(service, new TransactionTemplate(transactionManager));
+    }
+
+    @Bean
+    ExecuteTransferUseCase executeTransfer(AccountRepository accounts, TransferRepository transfers,
+                                           TransferSettlement settlement,
+                                           PlatformTransactionManager transactionManager) {
+        ExecuteTransferService service = new ExecuteTransferService(accounts, transfers, settlement);
+        return new TransactionalExecuteTransferUseCase(service, new TransactionTemplate(transactionManager));
+    }
+
+    /** No transaction around the whole run: every transfer is executed in a transaction of its own. */
+    @Bean
+    ExecuteDueTransfersUseCase executeDueTransfers(TransferRepository transfers, ExecuteTransferUseCase executeTransfer,
+                                                   BusinessCalendar calendar, Clock clock) {
+        return new ExecuteDueTransfersService(transfers, executeTransfer, calendar, clock);
+    }
+
+    @Bean
+    AccountBlockingUseCase accountBlocking(AccountRepository accounts) {
+        return new AccountBlockingService(accounts);
     }
 }

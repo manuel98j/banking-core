@@ -6,6 +6,8 @@ import io.github.manuel98j.banking.domain.model.Money;
 import io.github.manuel98j.banking.domain.model.Transfer;
 
 import java.time.LocalDate;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -34,5 +36,14 @@ public class InMemoryTransferRepository implements TransferRepository {
                 .filter(Transfer::countsTowardsDailyLimit)
                 .map(Transfer::amount)
                 .reduce(Money.zeroEuro(), Money::plus);
+    }
+
+    @Override
+    public List<UUID> findIdsDueOn(LocalDate day) {
+        return transfers.values().stream()
+                .filter(t -> t.isDueOn(day))
+                .sorted(Comparator.comparing(Transfer::createdAt).thenComparing(Transfer::id))
+                .map(Transfer::id)
+                .toList();
     }
 }

@@ -14,6 +14,7 @@ almost entirely from the unit tests.
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | 2026-11-26 | `ec2451b` | 70 | 92.3% model · 93.7% rules | 84.6% model · 87.5% rules | 231 | 175 | 35 | 21 | 75.8% | ~6 s | Initial skeleton; killed includes 1 timed-out mutant. **Not the baseline of the experiment**: the starting suite for chapter 5 must be built with the method stated in the thesis. |
 | 2026-11-26 | `b3125e2` | 76 unit + 10 integration | 95.5% model · 93.7% rules | 85.6% model · 87.5% rules | 237 | 186 | 36 | 15 | 78.5% | ~6 s | JPA persistence with optimistic locking. New domain code: `restore`, `version`, `TransferStatus.countsTowardsDailyLimit`. Line coverage of the whole project 96.5% (unit and integration merged). Killed includes 1 timed-out mutant. |
+| 2026-12-04 | `51078e8` | 111 unit + 17 integration | 96.4% model · 95.0% rules | 86.1% model · 89.6% rules | 258 | 211 | 37 | 10 | 81.8% | ~6 s | Cancellation, daily execution and account blocking. New domain code: `TransferSettlement` (18 mutants, all killed) and `Transfer.isDueOn` (3 mutants, all killed). Line coverage of the whole project 97.6%. Killed includes 1 timed-out mutant. The tests of the new code were written with mutation testing in mind, so they are not representative of an ordinary suite. |
 
 ## First measurement: where mutants survive
 
@@ -30,10 +31,13 @@ Survivors by operator: `ConditionalsBoundaryMutator` 11, `MathMutator` 11,
 
 ## Manual mutants outside PIT's scope
 
-PIT mutates the domain only. While adding persistence, two defects were injected by
-hand into the adapters, run against the integration tests and then reverted.
+PIT mutates the domain only. While adding persistence, and again while adding
+cancellation and execution, defects were injected by hand into the adapters, run
+against the integration tests and then reverted.
 
 | Defect injected | Outcome |
 |---|---|
 | `TransactionalSubmitTransferUseCase` calls the service without a transaction | **Survived** the first version of the integration tests, although every line of the class was covered: no test made a submission fail after the debit. Killed by `SubmitTransferIT.aFailureAfterTheDebitRollsTheDebitBack`, added for this reason (balance 899.50 instead of 1000.00). |
 | `@Version` removed from `AccountEntity` | Killed, but for an unrelated reason: the `version` column is `NOT NULL`, so storing a new account fails while the tests prepare their data. The concurrency assertion is never reached. |
+| `TransactionalExecuteTransferUseCase` calls the service without a transaction | Killed by `TransferLifecycleIT.aFailureDuringTheExecutionRollsTheCreditBack` (creditor balance 300.00 instead of 200.00). The test with a simulated failure was written together with the decorator. |
+| `TransactionalCancelTransferUseCase` calls the service without a transaction | Killed by `TransferLifecycleIT.aFailureDuringTheCancellationRollsTheRefundBack` (debtor balance 1000.00 instead of 899.50). |

@@ -108,5 +108,58 @@ First observations, before the classification of step 3:
 - **Equivalent candidates.** The capacity of the `StringBuilder` in the check
   digit calculation and the hash codes replaced by a constant need a closer look.
 
-The full list of survivors is in `target/pit-reports` after running the
-experiment profile.
+The full list of survivors, classified in step 3, is in
+[experiment-survivors.md](experiment-survivors.md).
+
+## Step 3: classification of the survivors (2026-12-05)
+
+Each survivor was assigned to the rule it belongs to and to one cause. The
+definitions of the causes and the full list are in
+[experiment-survivors.md](experiment-survivors.md).
+
+| Rule | Boundary value not tested | Input breaking more than one rule | Outcome not checked | Case not tried | Equivalent | False survivor | Total |
+|---|---|---|---|---|---|---|---|
+| R1 IBAN | 4 | 3 | | | 1 | 2 | 10 |
+| R2 amounts and currency | | | | 4 | | | 4 |
+| R3 valid transfer | 3 | | | | | | 3 |
+| R4 no overdraft | | | | 1 | | | 1 |
+| R6 limits | 1 | | | | | | 1 |
+| R7 fees | 1 | | | | | | 1 |
+| R9 business days (Easter) | | | | 14 | | | 14 |
+| R10 interest | 4 | | | | | | 4 |
+| R11 life cycle | | | | 1 | | | 1 |
+| RF7, RF8 execution | | | 2 | 3 | | | 5 |
+| no rule | 1 | | 3 | | 2 | | 6 |
+| **Total** | **14** | **3** | **5** | **23** | **3** | **2** | **50** |
+
+No survivor belongs to R5 (blocked account) or R8 (cut-off time).
+
+**Verification.** In a copy of the project, a candidate test was written for each
+survivor judged killable: 31 tests, because one test can kill several mutants
+(three years of Easter kill all fourteen in the Easter calculation). With them PIT
+kills 255 of the 258 mutants: all but the three equivalents. The two false
+survivors were applied by hand and the starting suite run in a new JVM: 28 and 5
+tests fail. The candidate tests are not part of the suite; step 4 brings the
+revision into it.
+
+**Adjusted figures.** Leaving out the 3 equivalents, the starting suite kills 208
+of 255 mutants (81.6%); counting the 2 false survivors as killed, 210 of 255
+(82.4%).
+
+Findings:
+
+- **Cases not tried come first.** 23 of the 50 survivors need an input, a path
+  or a method that no test uses, although every line and branch is covered.
+  Fourteen are in the Easter calculation, checked for one year only; two of them
+  can only be killed with a year of another century, because some terms of the
+  formula do not change within a century.
+- **Boundary values** account for 14 survivors, as expected from a method that
+  does not apply boundary value analysis.
+- **A boundary that no mutant models.** R8 includes the cut-off time, but the
+  comparison is a call to `isAfter`, which the default operators can only negate.
+  Replacing it by hand with `isBefore`, so that a transfer submitted at 16:00 is
+  no longer executed the same day, leaves all 82 tests of the starting suite
+  green, and the 113 unit tests of the regular suite too.
+- **False survivors.** PIT reports two mutants as survived that a normal run of
+  the suite detects. Together with the previous point, this shows that the
+  mutation score can underestimate a suite as well as overestimate it.

@@ -29,6 +29,7 @@ export JAVA_HOME=$(/usr/libexec/java_home -v 21)
 | `mvn test` | unit tests only (`*Test`): no Docker, a few seconds |
 | `mvn verify` | unit and integration tests (`*IT`, PostgreSQL in a container), JaCoCo report of both in `target/site/jacoco`, line coverage threshold |
 | `mvn -Pmutation verify` | same as above, plus mutation testing with PIT: report in `target/pit-reports`, mutation score threshold |
+| `mvn clean -Pexperiment,mutation verify` | the experiment of chapter 5: runs the suite in `src/experiment/java` instead of the regular one, coverage and mutation score of the domain, no thresholds ([docs/experiment.md](docs/experiment.md)) |
 | `mvn spring-boot:test-run` | starts the application on port 8080 with PostgreSQL in a container and two demo accounts |
 
 To run against an existing PostgreSQL instead, set `SPRING_DATASOURCE_URL`,

@@ -30,6 +30,11 @@
         -->
         <coverage.line.threshold>0.90</coverage.line.threshold>
         <mutation.score.threshold>75</mutation.score.threshold>
+        <!--
+          Test sources of the build: the regular suite, or the suite of the experiment
+          in chapter 5 when the experiment profile is active.
+        -->
+        <test.sources>${project.basedir}/src/test/java</test.sources>
     </properties>
 
     <dependencies>
@@ -78,6 +83,7 @@
     </dependencies>
 
     <build>
+        <testSourceDirectory>${test.sources}</testSourceDirectory>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
@@ -211,6 +217,35 @@
                                 <goals><goal>mutationCoverage</goal></goals>
                             </execution>
                         </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+
+        <!--
+          Experiment of chapter 5 (docs/experiment.md): compiles and runs the suite in
+          src/experiment/java instead of the regular one and measures the domain only.
+          No threshold applies, because the figures are recorded, not enforced. Run it
+          from a clean build together with the mutation profile:
+            mvn clean -Pexperiment,mutation verify
+        -->
+        <profile>
+            <id>experiment</id>
+            <properties>
+                <test.sources>${project.basedir}/src/experiment/java</test.sources>
+                <coverage.line.threshold>0</coverage.line.threshold>
+                <mutation.score.threshold>0</mutation.score.threshold>
+            </properties>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.jacoco</groupId>
+                        <artifactId>jacoco-maven-plugin</artifactId>
+                        <configuration>
+                            <includes>
+                                <include>io/github/manuel98j/banking/domain/**</include>
+                            </includes>
+                        </configuration>
                     </plugin>
                 </plugins>
             </build>

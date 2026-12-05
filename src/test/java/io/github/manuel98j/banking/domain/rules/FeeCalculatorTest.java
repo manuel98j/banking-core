@@ -22,6 +22,22 @@ class FeeCalculatorTest {
                 .isEqualTo(Money.euro("0.50"));
     }
 
+    /** Serbia and Albania joined the SEPA scope in 2024–2025; Gibraltar has an IBAN code of its own. */
+    @Test
+    void flatFeeToRecentSepaCountriesAndGibraltar() {
+        for (String sepaIban : new String[] {
+                "RS35260005601001611379", "AL47212110090000000235698741", "GI75NWBK000000007099453"}) {
+            assertThat(calculator.calculate(Iban.of(sepaIban), Money.euro("10000.00")))
+                    .as(sepaIban)
+                    .isEqualTo(Money.euro("0.50"));
+        }
+    }
+
+    @Test
+    void theSepaScopeHasFortyOneCountriesAndGibraltar() {
+        assertThat(FeeCalculator.SEPA_COUNTRIES).hasSize(42);
+    }
+
     @Test
     void percentageToNonSepaCountry() {
         assertThat(calculator.calculate(NON_SEPA, Money.euro("10000.00"))).isEqualTo(Money.euro("15.00"));

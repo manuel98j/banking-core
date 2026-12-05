@@ -17,15 +17,21 @@ import java.util.Set;
 public final class FeeCalculator {
 
     /**
-     * Countries in the SEPA scheme: European Union, EEA, Switzerland, United Kingdom,
-     * Monaco, San Marino, Andorra and Vatican City. The list must be kept in line
-     * with the one published by the European Payments Council.
+     * IBAN country codes in the geographical scope of the SEPA schemes, from the list
+     * published by the European Payments Council (EPC409-09, version 8.0, December
+     * 2025): the 27 EU member states, the 3 other EEA countries, the 11 non-EEA
+     * countries (Albania, Andorra, Moldova, Monaco, Montenegro, North Macedonia,
+     * San Marino, Serbia, Switzerland, United Kingdom, Vatican City) and Gibraltar,
+     * the only territory with an IBAN code of its own. The other territories in the
+     * scope use the IBAN code of their country (Jersey, for example, uses GB). The
+     * list must be kept in line with the one published by the EPC.
      */
     public static final Set<String> SEPA_COUNTRIES = Set.of(
             "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE",
             "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE",
             "IS", "LI", "NO",
-            "CH", "GB", "MC", "SM", "AD", "VA");
+            "AL", "AD", "MD", "MC", "ME", "MK", "SM", "RS", "CH", "GB", "VA",
+            "GI");
 
     private final Money sepaFee;
     private final BigDecimal nonSepaRate;

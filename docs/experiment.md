@@ -236,3 +236,9 @@ digits.
 The defect injected by hand on the cut-off time still goes unnoticed: all 104
 tests pass. A revision driven by the survivors cannot find it, because no mutant
 represents it.
+
+## Replication on an open-source project
+
+The analysis was repeated on Joda-Money v2.0.3: measurement, a sample of 40
+survivors classified with the same causes, and the same kind of verification.
+Results in [replication.md](replication.md).

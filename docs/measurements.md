@@ -21,6 +21,9 @@ the experiment instead (`mvn clean -Pexperiment,mutation verify`, see
 | 2026-12-05 | `8a6bb84` | 82, *experiment* | 100% model · 100% rules | 100% model · 100% rules | 258 | 208 | 50 | 0 | 80.6% | ~4 s | **Starting suite of the experiment**: tests from the requirements plus the tests added until full line and branch coverage. Production code as in `5f23a1f`, where the regular suite kills 211 mutants (37 survived, 10 not covered). |
 | 2026-12-05 | `dca7b9f` | 104, *experiment*, revised | 100% model · 100% rules | 100% model · 100% rules | 258 | 255 | 3 | 0 | 98.8% | ~4 s | **Revised suite** (step 4): 22 tests added and 4 changed, driven by the survivors of the starting suite. The 3 survivors are the equivalent mutants found in step 3. Production code as in `5f23a1f`. |
 
+The replication of the experiment on Joda-Money, a project outside this repository, is
+recorded in [replication.md](replication.md).
+
 ## First measurement: where mutants survive
 
 Survivors by operator: `ConditionalsBoundaryMutator` 11, `MathMutator` 11,

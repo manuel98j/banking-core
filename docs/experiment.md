@@ -196,3 +196,43 @@ Method, fixed before writing the tests:
 Defects that no mutant represents are outside this method by construction: the
 defect injected by hand on the cut-off time (step 3) is run again after the
 revision.
+
+## Second measurement (2026-12-05)
+
+Same production code and same 258 mutants as the first measurement. The
+revised suite is the one of commit `dca7b9f`.
+
+| Suite | Tests | Line coverage | Branch coverage | Killed | Survived | No coverage | Mutation score |
+|---|---|---|---|---|---|---|---|
+| Starting suite, step 1 only | 47 | 84.3% | 77.6% | 168 | 54 | 36 | 65.1% |
+| Starting suite (steps 1 and 2) | 82 | 100% | 100% | 208 | 50 | 0 | 80.6% |
+| **Revised suite** (step 4) | **104** | **100%** | **100%** | **255** | **3** | **0** | **98.8%** |
+
+The three survivors are the equivalent mutants of step 3, so the revised suite
+kills every mutant that can be killed. PIT took about 4 seconds, as before; the
+whole experiment build about 10 seconds.
+
+Cost of the revision, by cause of the survivors:
+
+| Cause | Survivors | Change |
+|---|---|---|
+| Boundary value not tested | 14 | 13 new tests |
+| Input breaking more than one rule | 3 | 3 new tests |
+| Outcome not checked | 5 | 5 assertions added to 4 existing tests |
+| Case not tried | 23 | 6 new tests (one of them, Easter in three years, kills 14 mutants) |
+| False survivor | 2 | no change: killed under PIT by two of the new tests above |
+| Equivalent | 3 | no change |
+| **Total** | **50** | **22 new tests, 4 changed** |
+
+The revision adds 171 lines to the suite and changes 4. Completing coverage in
+step 2 had taken 35 tests to raise the mutation score by 15.5 points; the
+revision takes 22 to raise it by 18.2 and leaves no killable mutant.
+
+The two false survivors are now killed under PIT because two new tests build
+IBANs that reveal them inside the test method: the synthetic IBAN of 34
+characters contains a 9, the Italian one of 26 characters has valid check
+digits.
+
+The defect injected by hand on the cut-off time still goes unnoticed: all 104
+tests pass. A revision driven by the survivors cannot find it, because no mutant
+represents it.

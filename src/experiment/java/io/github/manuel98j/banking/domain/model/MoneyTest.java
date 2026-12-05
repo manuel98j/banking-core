@@ -72,4 +72,22 @@ class MoneyTest {
         assertThat(money).isNotEqualTo(Money.of(new BigDecimal("100.00"), USD));
         assertThat(money).isNotEqualTo("100.00 EUR");
     }
+
+    // Added in the revision (step 4 of the method)
+
+    @Test
+    void anAmountIsNotLessThanAnEqualOne() {
+        assertThat(Money.euro("5.00").isLessThan(Money.euro("5.00"))).isFalse();
+    }
+
+    @Test
+    void comparisonsAndSubtractionsDoNotMixCurrencies() {
+        Money euro = Money.euro("100.00");
+        Money dollars = Money.of(new BigDecimal("100.00"), USD);
+
+        assertThatThrownBy(() -> euro.minus(dollars)).isInstanceOf(CurrencyMismatchException.class);
+        assertThatThrownBy(() -> euro.isGreaterThan(dollars)).isInstanceOf(CurrencyMismatchException.class);
+        assertThatThrownBy(() -> euro.isLessThan(dollars)).isInstanceOf(CurrencyMismatchException.class);
+        assertThatThrownBy(() -> euro.compareTo(dollars)).isInstanceOf(CurrencyMismatchException.class);
+    }
 }

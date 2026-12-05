@@ -144,6 +144,7 @@ class TransferTest {
         assertThat(restored.fee()).isEqualTo(FEE);
         assertThat(restored.remittanceInfo()).isEqualTo("March rent");
         assertThat(restored.createdAt()).isEqualTo(NOW);
+        assertThat(restored.executionDate()).isEqualTo(TODAY);
         assertThat(restored.status()).isEqualTo(TransferStatus.REJECTED);
         assertThat(restored.rejectionReason()).isEqualTo("The creditor's account is blocked");
         assertThat(restored.version()).isEqualTo(3L);
@@ -152,5 +153,27 @@ class TransferTest {
     @Test
     void aTransferNotYetAuthorizedIsNotDue() {
         assertThat(transfer().isDueOn(TODAY)).isFalse();
+    }
+
+    // Added in the revision (step 4 of the method)
+
+    @Test
+    void aTransferWithoutFeeIsAccepted() {
+        Transfer transfer = Transfer.create(DEBTOR, CREDITOR, AMOUNT, Money.euro("0.00"), "March rent", NOW, TODAY);
+
+        assertThat(transfer.status()).isEqualTo(TransferStatus.CREATED);
+    }
+
+    @Test
+    void aTransferOfZeroIsRefused() {
+        assertThatThrownBy(() -> Transfer.create(DEBTOR, CREDITOR, Money.euro("0.00"), FEE, "March rent", NOW, TODAY))
+                .isInstanceOf(InvalidAmountException.class);
+    }
+
+    @Test
+    void remittanceInformationOfExactly140CharactersIsAccepted() {
+        Transfer transfer = Transfer.create(DEBTOR, CREDITOR, AMOUNT, FEE, "x".repeat(140), NOW, TODAY);
+
+        assertThat(transfer.remittanceInfo()).hasSize(140);
     }
 }

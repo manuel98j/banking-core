@@ -79,4 +79,14 @@ class BusinessCalendarTest {
     void exposesTheCutOffTime() {
         assertThat(calendar.cutOffTime()).isEqualTo(CUT_OFF);
     }
+
+    // Added in the revision (step 4 of the method)
+
+    @Test
+    void easterSundayIsRightInYearsOfDifferentCenturies() {
+        // dates computed with Gauss's algorithm, independent of the one in the code
+        assertThat(BusinessCalendar.easterSunday(1981)).isEqualTo(LocalDate.of(1981, 4, 19));
+        assertThat(BusinessCalendar.easterSunday(2021)).isEqualTo(LocalDate.of(2021, 4, 4));
+        assertThat(BusinessCalendar.easterSunday(2033)).isEqualTo(LocalDate.of(2033, 4, 17));
+    }
 }

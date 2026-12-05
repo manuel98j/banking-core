@@ -25,7 +25,9 @@ class AccountTest {
     @Test
     void aDebitAboveTheBalanceIsRefused() {
         assertThatThrownBy(() -> account.debit(Money.euro("1500.00")))
-                .isInstanceOf(InsufficientFundsException.class);
+                .isInstanceOf(InsufficientFundsException.class)
+                .hasMessageContaining("IT60X0542811101000000123456")
+                .hasMessageContaining("1500.00 EUR");
     }
 
     @Test
@@ -86,6 +88,14 @@ class AccountTest {
     @Test
     void aDebitWithoutAnAmountIsRefused() {
         assertThatThrownBy(() -> account.debit(null))
+                .isInstanceOf(InvalidAmountException.class);
+    }
+
+    // Added in the revision (step 4 of the method)
+
+    @Test
+    void aCreditOfANegativeAmountIsRefused() {
+        assertThatThrownBy(() -> account.credit(Money.euro("-250.00")))
                 .isInstanceOf(InvalidAmountException.class);
     }
 }

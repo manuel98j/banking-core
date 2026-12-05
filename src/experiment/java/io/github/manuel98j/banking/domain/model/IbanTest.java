@@ -88,4 +88,48 @@ class IbanTest {
         assertThat(iban).isEqualTo(sameIban).hasSameHashCodeAs(sameIban);
         assertThat(iban).isNotEqualTo(ITALIAN_IBAN);
     }
+
+    // Added in the revision (step 4 of the method)
+
+    @Test
+    void acceptsAnIbanOfTheMinimumLength() {
+        // Norway, 15 characters: example of the IBAN registry
+        assertThat(Iban.isValid("NO9386011117947")).isTrue();
+    }
+
+    @Test
+    void acceptsAnIbanOfTheMaximumLength() {
+        // 34 characters, the maximum of ISO 13616: no country uses it, so the IBAN is
+        // synthetic, with check digits computed separately
+        assertThat(Iban.isValid("ZZ971234567890123456789012345678AB")).isTrue();
+    }
+
+    @Test
+    void acceptsTheLettersAAndZ() {
+        // Azerbaijan: example of the IBAN registry
+        assertThat(Iban.isValid("AZ21NABZ00000000137010001944")).isTrue();
+    }
+
+    @Test
+    void formatsAnIbanWhoseLengthIsAMultipleOfFour() {
+        // Belgium, 16 characters: example of the IBAN registry
+        assertThat(Iban.of("BE68539007547034").formatted()).isEqualTo("BE68 5390 0754 7034");
+    }
+
+    @Test
+    void rejectsACountryCodeWithADigitEvenIfTheCheckDigitsMatch() {
+        // the check digits are right, so only the structure can make it invalid
+        assertThatThrownBy(() -> Iban.of("1T91X0542811101000000123456")).isInstanceOf(InvalidIbanException.class);
+    }
+
+    @Test
+    void rejectsALetterAmongTheCheckDigitsEvenIfTheRemainderIsRight() {
+        assertThatThrownBy(() -> Iban.of("ITX0X0542811101000000123402")).isInstanceOf(InvalidIbanException.class);
+    }
+
+    @Test
+    void rejectsTheWrongLengthForTheCountryEvenIfTheCheckDigitsMatch() {
+        // Italian IBANs have 27 characters: this one has 26, with valid check digits
+        assertThatThrownBy(() -> Iban.of("IT90X054281110100000012345")).isInstanceOf(InvalidIbanException.class);
+    }
 }

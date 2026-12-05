@@ -44,4 +44,12 @@ class LimitPolicyTest {
         assertThat(limits.perTransactionLimit()).isEqualTo(Money.euro("15000.00"));
         assertThat(limits.dailyLimit()).isEqualTo(Money.euro("30000.00"));
     }
+
+    // Added in the revision (step 4 of the method)
+
+    @Test
+    void anAmountEqualToThePerTransactionLimitIsAllowed() {
+        assertThatCode(() -> limits.check(Money.euro("15000.00"), Money.zeroEuro()))
+                .doesNotThrowAnyException();
+    }
 }

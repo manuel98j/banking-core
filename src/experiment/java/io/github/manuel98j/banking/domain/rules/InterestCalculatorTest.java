@@ -51,4 +51,32 @@ class InterestCalculatorTest {
     void anEmptyAccountEarnsNoInterest() {
         assertThat(calculator.grossInterest(Money.zeroEuro(), 365)).isEqualTo(Money.zeroEuro());
     }
+
+    // Added in the revision (step 4 of the method)
+
+    @Test
+    void aZeroRateIsAllowedAndEarnsNothing() {
+        InterestCalculator noInterest = new InterestCalculator(BigDecimal.ZERO, new BigDecimal("0.26"));
+
+        assertThat(noInterest.grossInterest(Money.euro("10000.00"), 365)).isEqualTo(Money.zeroEuro());
+    }
+
+    @Test
+    void withoutWithholdingTaxTheNetInterestIsTheGrossInterest() {
+        InterestCalculator taxFree = new InterestCalculator(new BigDecimal("0.01"), BigDecimal.ZERO);
+
+        assertThat(taxFree.netInterest(Money.euro("10000.00"), 365)).isEqualTo(Money.euro("100.00"));
+    }
+
+    @Test
+    void aWithholdingTaxRateOfOneLeavesNoNetInterest() {
+        InterestCalculator fullyTaxed = new InterestCalculator(new BigDecimal("0.01"), BigDecimal.ONE);
+
+        assertThat(fullyTaxed.netInterest(Money.euro("10000.00"), 365)).isEqualTo(Money.zeroEuro());
+    }
+
+    @Test
+    void zeroDaysEarnNoInterest() {
+        assertThat(calculator.grossInterest(Money.euro("10000.00"), 0)).isEqualTo(Money.zeroEuro());
+    }
 }

@@ -163,3 +163,36 @@ Findings:
 - **False survivors.** PIT reports two mutants as survived that a normal run of
   the suite detects. Together with the previous point, this shows that the
   mutation score can underestimate a suite as well as overestimate it.
+
+## Step 4: revision of the tests
+
+Method, fixed before writing the tests:
+
+1. **Driven by the survivors only.** The suite changes only where step 3 found a
+   killable survivor, with the smallest change its cause calls for:
+   - boundary value not tested: a new test with the value at the edge, checking
+     the outcome the rule states;
+   - input breaking more than one rule: a new test whose input breaks that rule
+     only;
+   - outcome not checked: the missing assertion, added to an existing test that
+     exercises the code, or a new test if none fits. For the two `toString`
+     survivors the outcome is the error message, which the API returns to the
+     client, so the revision checks the data the message carries;
+   - case not tried: a new test with the missing input, path or method;
+   - false survivor: no change, because a normal run already detects the defect;
+   - equivalent: no change.
+2. **One test, several survivors.** A test may kill several survivors when they
+   need the same input, for example three years of Easter or the operations
+   between different currencies.
+3. **Independent expected values.** Expected values come from the rules or from
+   sources independent of the code under test: example IBANs of the IBAN
+   registry, IBANs built with mod-97 arithmetic written separately, Easter dates
+   computed with another algorithm and checked against known dates.
+4. **Placement.** New tests go at the end of the existing test classes, under a
+   comment. The diff of the revision shows every change.
+5. **Measurement** as in step 2, recording the tests added and changed and the
+   time PIT takes.
+
+Defects that no mutant represents are outside this method by construction: the
+defect injected by hand on the cut-off time (step 3) is run again after the
+revision.

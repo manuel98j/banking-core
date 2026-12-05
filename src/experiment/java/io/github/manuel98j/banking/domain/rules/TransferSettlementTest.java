@@ -66,10 +66,11 @@ class TransferSettlementTest {
     void executingTowardsAnAccountOfTheSystemCreditsTheCreditor() {
         Transfer transfer = authorizedTransfer(TODAY);
 
-        settlement.executeTowardsAccount(transfer, TODAY, debtorAccount, creditorAccount);
+        Account credited = settlement.executeTowardsAccount(transfer, TODAY, debtorAccount, creditorAccount);
 
         assertThat(transfer.status()).isEqualTo(TransferStatus.EXECUTED);
         assertThat(creditorAccount.balance()).isEqualTo(Money.euro("3000.00"));
+        assertThat(credited).isSameAs(creditorAccount);
     }
 
     @Test
@@ -96,10 +97,11 @@ class TransferSettlementTest {
         Transfer transfer = authorizedTransfer(TODAY);
         creditorAccount.block();
 
-        settlement.executeTowardsAccount(transfer, TODAY, debtorAccount, creditorAccount);
+        Account credited = settlement.executeTowardsAccount(transfer, TODAY, debtorAccount, creditorAccount);
 
         assertThat(transfer.status()).isEqualTo(TransferStatus.REJECTED);
         assertThat(debtorAccount.balance()).isEqualTo(Money.euro("5000.00"));
+        assertThat(credited).isSameAs(debtorAccount);
     }
 
     // Added to complete line and branch coverage (step 2 of the method)
@@ -121,5 +123,26 @@ class TransferSettlementTest {
 
         assertThatThrownBy(() -> settlement.cancel(transfer, creditorAccount))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    // Added in the revision (step 4 of the method)
+
+    @Test
+    void theAccountsGivenMustBeThoseOfTheTransferWhenExecuting() {
+        Transfer transfer = authorizedTransfer(TODAY);
+        Account otherAccount = new Account(Iban.of("NL91ABNA0417164300"), "Luca Verdi", Money.euro("100.00"));
+
+        assertThatThrownBy(() -> settlement.executeTowardsAccount(transfer, TODAY, otherAccount, creditorAccount))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> settlement.executeTowardsAccount(transfer, TODAY, debtorAccount, otherAccount))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void anInternalTransferIsNotExecutedBeforeItsExecutionDate() {
+        Transfer transfer = authorizedTransfer(TODAY.plusWeeks(1));
+
+        assertThatThrownBy(() -> settlement.executeTowardsAccount(transfer, TODAY, debtorAccount, creditorAccount))
+                .isInstanceOf(IllegalTransitionException.class);
     }
 }

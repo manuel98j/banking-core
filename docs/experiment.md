@@ -61,7 +61,52 @@ regular suite would otherwise stay in `target/test-classes`. Reports in
 `target/site/jacoco` and `target/pit-reports`. The experiment profile enforces no
 threshold: the figures are recorded, not checked.
 
-## Measurements
+## First measurement (2026-12-05)
 
-Recorded in [measurements.md](measurements.md), together with those of the regular
-suite.
+Same production code as commit `5f23a1f`; 258 mutants with PIT's default
+operators. The suite of step 1 is the one of commit `65b6931`, the starting
+suite the one of commit `8a6bb84`; the rows are also in
+[measurements.md](measurements.md). Line coverage as computed by PIT on the tests
+it runs (the domain tests); branch coverage from JaCoCo on `domain.model` and
+`domain.rules`.
+
+| Suite | Tests | Line coverage | Branch coverage | Killed | Survived | No coverage | Mutation score |
+|---|---|---|---|---|---|---|---|
+| Starting suite, step 1 only (tests from the requirements) | 47 | 290/344 (84.3%) | 121/156 (77.6%) | 168 | 54 | 36 | 65.1% |
+| **Starting suite** (steps 1 and 2) | **82** | **344/344 (100%)** | **156/156 (100%)** | **208** | **50** | **0** | **80.6%** |
+| Regular suite, domain tests only, for comparison | 83 | 326/344 (94.8%) | — | 211 | 37 | 10 | 81.8% |
+
+Step 1 was measured with PIT only after the starting suite had been frozen and
+measured, so it could not influence step 2. PIT took about 4 seconds in both runs.
+
+Survivors of the starting suite by class: `BusinessCalendar` 14, `Iban` 13,
+`Money` 10, `TransferSettlement` 5, `InterestCalculator` 4, `Transfer` 2,
+`Account` 1, `TransferStatus` 1; none in `FeeCalculator` and `LimitPolicy`.
+By operator: `MathMutator` 15 (14 of them in the Easter calculation),
+`ConditionalsBoundaryMutator` 15, `VoidMethodCallMutator` 8, return value
+mutators 11, `NegateConditionalsMutator` 1.
+
+First observations, before the classification of step 3:
+
+- **Covered but not checked.** Full coverage leaves 50 mutants alive, more than
+  the regular suite of almost the same size and lower coverage (37 survivors,
+  plus 10 mutants it does not cover).
+- **Boundaries.** Boundary values of amounts, IBAN length and characters, the
+  140-character remittance information and the interest parameters are not
+  tested, as the method prescribes; the limits of R6 show up in `Money`, not in
+  `LimitPolicy`, because the comparison lives there.
+- **Assertions on the exception type only.** The IBANs used to test the
+  structure fail the check digit verification too, which throws the same
+  exception: the checks on the country code, on the characters of the check
+  digits and on the length for the country can be disabled without any test
+  failing.
+- **One example per class.** Easter is checked for one year only; the currency
+  check is tested on `plus` only, the positive amount on debits only, the
+  accounts given to the settlement on cancellation only and the due date on the
+  execution towards another bank only; the account returned by an execution is
+  never checked.
+- **Equivalent candidates.** The capacity of the `StringBuilder` in the check
+  digit calculation and the hash codes replaced by a constant need a closer look.
+
+The full list of survivors is in `target/pit-reports` after running the
+experiment profile.

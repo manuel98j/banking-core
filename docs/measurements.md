@@ -8,13 +8,17 @@ Commands: `mvn verify` (coverage, report in `target/site/jacoco`) and
 PIT scope: classes and tests in the `io.github.manuel98j.banking.domain`
 package, default mutation operators (`DEFAULTS`). From the second measurement on,
 JaCoCo coverage merges unit and integration tests; the domain figures below come
-almost entirely from the unit tests.
+almost entirely from the unit tests. Rows marked *experiment* measure the suite of
+the experiment instead (`mvn clean -Pexperiment,mutation verify`, see
+[experiment.md](experiment.md)), which tests the domain only.
 
 | Date | Commit | Tests | Line coverage, JaCoCo | Branch coverage, JaCoCo | Mutants | Killed | Survived | No coverage | Mutation score | PIT duration | Notes |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | 2026-11-26 | `ec2451b` | 70 | 92.3% model · 93.7% rules | 84.6% model · 87.5% rules | 231 | 175 | 35 | 21 | 75.8% | ~6 s | Initial skeleton; killed includes 1 timed-out mutant. **Not the baseline of the experiment**: the starting suite for chapter 5 must be built with the method stated in the thesis. |
 | 2026-11-26 | `b3125e2` | 76 unit + 10 integration | 95.5% model · 93.7% rules | 85.6% model · 87.5% rules | 237 | 186 | 36 | 15 | 78.5% | ~6 s | JPA persistence with optimistic locking. New domain code: `restore`, `version`, `TransferStatus.countsTowardsDailyLimit`. Line coverage of the whole project 96.5% (unit and integration merged). Killed includes 1 timed-out mutant. |
 | 2026-12-04 | `51078e8` | 111 unit + 17 integration | 96.4% model · 95.0% rules | 86.1% model · 89.6% rules | 258 | 211 | 37 | 10 | 81.8% | ~6 s | Cancellation, daily execution and account blocking. New domain code: `TransferSettlement` (18 mutants, all killed) and `Transfer.isDueOn` (3 mutants, all killed). Line coverage of the whole project 97.6%. Killed includes 1 timed-out mutant. The tests of the new code were written with mutation testing in mind, so they are not representative of an ordinary suite. |
+| 2026-12-05 | `65b6931` | 47, *experiment*, step 1 only | 80.3% model · 91.7% rules | 75.9% model · 81.3% rules | 258 | 168 | 54 | 36 | 65.1% | ~4 s | Tests from the requirements only. Measured after the starting suite below had been frozen and measured. Production code as in `5f23a1f`. |
+| 2026-12-05 | `8a6bb84` | 82, *experiment* | 100% model · 100% rules | 100% model · 100% rules | 258 | 208 | 50 | 0 | 80.6% | ~4 s | **Starting suite of the experiment**: tests from the requirements plus the tests added until full line and branch coverage. Production code as in `5f23a1f`, where the regular suite kills 211 mutants (37 survived, 10 not covered). |
 
 ## First measurement: where mutants survive
 

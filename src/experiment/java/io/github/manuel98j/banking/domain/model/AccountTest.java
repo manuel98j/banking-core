@@ -2,6 +2,7 @@ package io.github.manuel98j.banking.domain.model;
 
 import io.github.manuel98j.banking.domain.exception.AccountInactiveException;
 import io.github.manuel98j.banking.domain.exception.InsufficientFundsException;
+import io.github.manuel98j.banking.domain.exception.InvalidAmountException;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -56,5 +57,35 @@ class AccountTest {
         account.unblock();
 
         assertThat(account.isActive()).isTrue();
+    }
+
+    // Added to complete line and branch coverage (step 2 of the method)
+
+    @Test
+    void anAccountCannotBeOpenedWithANegativeBalance() {
+        assertThatThrownBy(() -> new Account(IBAN, "Mario Rossi", Money.euro("-100.00")))
+                .isInstanceOf(InvalidAmountException.class);
+    }
+
+    @Test
+    void aStoredAccountIsRestoredWithItsState() {
+        Account restored = Account.restore(IBAN, "Mario Rossi", Money.euro("500.00"), false, 3);
+
+        assertThat(restored.holder()).isEqualTo("Mario Rossi");
+        assertThat(restored.balance()).isEqualTo(Money.euro("500.00"));
+        assertThat(restored.isActive()).isFalse();
+        assertThat(restored.version()).isEqualTo(3L);
+    }
+
+    @Test
+    void aDebitOfANegativeAmountIsRefused() {
+        assertThatThrownBy(() -> account.debit(Money.euro("-250.00")))
+                .isInstanceOf(InvalidAmountException.class);
+    }
+
+    @Test
+    void aDebitWithoutAnAmountIsRefused() {
+        assertThatThrownBy(() -> account.debit(null))
+                .isInstanceOf(InvalidAmountException.class);
     }
 }

@@ -72,4 +72,11 @@ class BusinessCalendarTest {
         assertThat(calendar.executionDate(LocalDateTime.of(2027, 3, 6, 10, 0)))
                 .isEqualTo(LocalDate.of(2027, 3, 8));
     }
+
+    // Added to complete line and branch coverage (step 2 of the method)
+
+    @Test
+    void exposesTheCutOffTime() {
+        assertThat(calendar.cutOffTime()).isEqualTo(CUT_OFF);
+    }
 }

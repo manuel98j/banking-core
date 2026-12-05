@@ -101,4 +101,25 @@ class TransferSettlementTest {
         assertThat(transfer.status()).isEqualTo(TransferStatus.REJECTED);
         assertThat(debtorAccount.balance()).isEqualTo(Money.euro("5000.00"));
     }
+
+    // Added to complete line and branch coverage (step 2 of the method)
+
+    @Test
+    void cancellingATransferNotYetAuthorizedRefundsNothing() {
+        Transfer transfer = Transfer.create(DEBTOR, CREDITOR, Money.euro("1000.00"), Money.euro("0.50"),
+                "March rent", NOW, TODAY);
+
+        settlement.cancel(transfer, debtorAccount);
+
+        assertThat(transfer.status()).isEqualTo(TransferStatus.CANCELLED);
+        assertThat(debtorAccount.balance()).isEqualTo(Money.euro("5000.00"));
+    }
+
+    @Test
+    void theAccountGivenMustBeTheDebtorOfTheTransfer() {
+        Transfer transfer = authorizedTransfer(TODAY);
+
+        assertThatThrownBy(() -> settlement.cancel(transfer, creditorAccount))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
 }

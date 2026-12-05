@@ -4,6 +4,7 @@ import io.github.manuel98j.banking.domain.exception.LimitExceededException;
 import io.github.manuel98j.banking.domain.model.Money;
 import org.junit.jupiter.api.Test;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -28,5 +29,19 @@ class LimitPolicyTest {
     void anAmountThatTakesTheDayAboveTheDailyLimitIsRefused() {
         assertThatThrownBy(() -> limits.check(Money.euro("10000.00"), Money.euro("25000.00")))
                 .isInstanceOf(LimitExceededException.class);
+    }
+
+    // Added to complete line and branch coverage (step 2 of the method)
+
+    @Test
+    void aPerTransactionLimitAboveTheDailyLimitIsRefused() {
+        assertThatThrownBy(() -> new LimitPolicy(Money.euro("40000.00"), Money.euro("30000.00")))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void exposesTheConfiguredLimits() {
+        assertThat(limits.perTransactionLimit()).isEqualTo(Money.euro("15000.00"));
+        assertThat(limits.dailyLimit()).isEqualTo(Money.euro("30000.00"));
     }
 }

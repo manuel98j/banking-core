@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -121,5 +122,35 @@ class TransferTest {
         transfer.execute();
 
         assertThatThrownBy(transfer::cancel).isInstanceOf(IllegalTransitionException.class);
+    }
+
+    // Added to complete line and branch coverage (step 2 of the method)
+
+    @Test
+    void aTransferWithoutRemittanceInformationHasAnEmptyOne() {
+        Transfer transfer = Transfer.create(DEBTOR, CREDITOR, AMOUNT, FEE, null, NOW, TODAY);
+
+        assertThat(transfer.remittanceInfo()).isEmpty();
+    }
+
+    @Test
+    void aStoredTransferIsRestoredWithItsState() {
+        UUID id = UUID.randomUUID();
+
+        Transfer restored = Transfer.restore(id, DEBTOR, CREDITOR, AMOUNT, FEE, "March rent", NOW, TODAY,
+                TransferStatus.REJECTED, "The creditor's account is blocked", 3);
+
+        assertThat(restored.id()).isEqualTo(id);
+        assertThat(restored.fee()).isEqualTo(FEE);
+        assertThat(restored.remittanceInfo()).isEqualTo("March rent");
+        assertThat(restored.createdAt()).isEqualTo(NOW);
+        assertThat(restored.status()).isEqualTo(TransferStatus.REJECTED);
+        assertThat(restored.rejectionReason()).isEqualTo("The creditor's account is blocked");
+        assertThat(restored.version()).isEqualTo(3L);
+    }
+
+    @Test
+    void aTransferNotYetAuthorizedIsNotDue() {
+        assertThat(transfer().isDueOn(TODAY)).isFalse();
     }
 }

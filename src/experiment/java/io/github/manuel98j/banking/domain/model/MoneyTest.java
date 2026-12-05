@@ -1,6 +1,7 @@
 package io.github.manuel98j.banking.domain.model;
 
 import io.github.manuel98j.banking.domain.exception.CurrencyMismatchException;
+import io.github.manuel98j.banking.domain.exception.InvalidAmountException;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -25,5 +26,50 @@ class MoneyTest {
         Money dollars = Money.of(new BigDecimal("100.00"), USD);
 
         assertThatThrownBy(() -> euro.plus(dollars)).isInstanceOf(CurrencyMismatchException.class);
+    }
+
+    // Added to complete line and branch coverage (step 2 of the method)
+
+    @Test
+    void amountAndCurrencyAreRequired() {
+        assertThatThrownBy(() -> Money.of(null, USD)).isInstanceOf(InvalidAmountException.class);
+        assertThatThrownBy(() -> Money.of(new BigDecimal("100.00"), null)).isInstanceOf(InvalidAmountException.class);
+    }
+
+    @Test
+    void anUnparseableAmountIsRefused() {
+        assertThatThrownBy(() -> Money.euro("one hundred")).isInstanceOf(InvalidAmountException.class);
+    }
+
+    @Test
+    void keepsItsCurrency() {
+        assertThat(Money.of(new BigDecimal("100.00"), USD).currency()).isEqualTo(USD);
+    }
+
+    @Test
+    void anOperationNeedsASecondAmount() {
+        assertThatThrownBy(() -> Money.euro("100.00").plus(null)).isInstanceOf(InvalidAmountException.class);
+    }
+
+    @Test
+    void comparesAmounts() {
+        assertThat(Money.euro("100.00").compareTo(Money.euro("50.00"))).isPositive();
+    }
+
+    @Test
+    void amountsWithTheSameValueAndCurrencyAreEqual() {
+        Money money = Money.euro("100.5");
+
+        assertThat(money.equals(money)).isTrue();
+        assertThat(money).isEqualTo(Money.euro("100.50")).hasSameHashCodeAs(Money.euro("100.50"));
+    }
+
+    @Test
+    void amountsWithADifferentValueOrCurrencyAreNotEqual() {
+        Money money = Money.euro("100.00");
+
+        assertThat(money).isNotEqualTo(Money.euro("200.00"));
+        assertThat(money).isNotEqualTo(Money.of(new BigDecimal("100.00"), USD));
+        assertThat(money).isNotEqualTo("100.00 EUR");
     }
 }

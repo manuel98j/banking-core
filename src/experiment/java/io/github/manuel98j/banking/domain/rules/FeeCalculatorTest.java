@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** Rule R7: flat fee towards SEPA countries, percentage with minimum and maximum elsewhere. */
 class FeeCalculatorTest {
@@ -36,5 +37,14 @@ class FeeCalculatorTest {
     @Test
     void aLargeTransferOutsideSepaPaysTheMaximum() {
         assertThat(calculator.calculate(BRAZILIAN, Money.euro("50000.00"))).isEqualTo(Money.euro("50.00"));
+    }
+
+    // Added to complete line and branch coverage (step 2 of the method)
+
+    @Test
+    void aMinimumAboveTheMaximumIsRefused() {
+        assertThatThrownBy(() -> new FeeCalculator(
+                Money.euro("0.50"), new BigDecimal("0.0015"), Money.euro("60.00"), Money.euro("50.00")))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }

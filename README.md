@@ -69,7 +69,7 @@ fast and mutation testing focuses on the rules.
 | `domain.rules` | `LimitPolicy`, `FeeCalculator`, `BusinessCalendar`, `InterestCalculator`, `TransferSettlement` |
 | `domain.exception` | domain rule violations |
 | `application` | inbound and outbound ports, one service per use case |
-| `adapter.in.web` | REST API, errors as RFC 9457 problem details |
+| `adapter.in.web` | REST API; every error, malformed requests included, as RFC 9457 problem details |
 | `adapter.in.scheduler` | daily execution of due transfers |
 | `adapter.out.persistence` | JPA entities, Spring Data repositories and the adapters that implement the outbound ports on PostgreSQL |
 | `config` | the only place where the domain meets Spring, including the transactions around the use cases |

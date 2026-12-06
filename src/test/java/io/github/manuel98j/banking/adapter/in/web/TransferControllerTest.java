@@ -32,6 +32,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -119,11 +120,50 @@ class TransferControllerTest {
     }
 
     @Test
-    void anIncompleteRequestReturns400() throws Exception {
+    void anIncompleteRequestReturns400AsProblemDetails() throws Exception {
         mockMvc.perform(post("/api/transfers").contentType(MediaType.APPLICATION_JSON).content("""
                         {"debtorIban": "IT60X0542811101000000123456"}
                         """))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(400));
+    }
+
+    @Test
+    void aMalformedBodyReturns400AsProblemDetails() throws Exception {
+        mockMvc.perform(post("/api/transfers").contentType(MediaType.APPLICATION_JSON).content("{\"debtorIban\":"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(400));
+    }
+
+    @Test
+    void aMalformedTransferIdReturns400AsProblemDetails() throws Exception {
+        mockMvc.perform(post("/api/transfers/{id}/cancel", "not-a-uuid"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+    }
+
+    @Test
+    void anUnexpectedErrorReturns500WithoutInternalDetails() throws Exception {
+        MockMvc failing = MockMvcBuilders
+                .standaloneSetup(new TransferController(command -> {
+                    throw new IllegalStateException("Connection to db.internal:5432 refused");
+                }, id -> {
+                    throw new UnsupportedOperationException();
+                }))
+                .setControllerAdvice(new ApiExceptionHandler())
+                .build();
+
+        failing.perform(post("/api/transfers").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"debtorIban": "IT60X0542811101000000123456",
+                         "creditorIban": "DE89370400440532013000",
+                         "amount": "100.00"}
+                        """))
+                .andExpect(status().isInternalServerError())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.title").value("Unexpected error"))
+                .andExpect(jsonPath("$.detail").value(not(containsString("db.internal"))));
     }
 
     @Test

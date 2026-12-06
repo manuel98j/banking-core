@@ -22,15 +22,22 @@ import io.github.manuel98j.banking.domain.rules.FeeCalculator;
 import io.github.manuel98j.banking.domain.rules.LimitPolicy;
 import io.github.manuel98j.banking.domain.rules.TransferSettlement;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.properties.bind.Bindable;
+import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -39,6 +46,8 @@ import java.util.Set;
  */
 @Configuration
 public class DomainConfiguration {
+
+    private static final String ADDITIONAL_CLOSING_DAYS = "banking.additional-closing-days";
 
     @Bean
     Clock clock(@Value("${banking.time-zone}") String timeZone) {
@@ -62,8 +71,33 @@ public class DomainConfiguration {
     }
 
     @Bean
-    BusinessCalendar businessCalendar(@Value("${banking.cut-off-time}") String cutOffTime) {
-        return new BusinessCalendar(LocalTime.parse(cutOffTime), Set.of());
+    BusinessCalendar businessCalendar(@Value("${banking.cut-off-time}") String cutOffTime, Environment environment) {
+        return new BusinessCalendar(LocalTime.parse(cutOffTime), additionalClosingDays(environment));
+    }
+
+    /**
+     * Closing days added to the TARGET ones with {@code banking.additional-closing-days}: ISO
+     * dates, as a YAML list or separated by commas. An invalid date stops the startup.
+     */
+    private static Set<LocalDate> additionalClosingDays(Environment environment) {
+        List<String> values = Binder.get(environment)
+                .bind(ADDITIONAL_CLOSING_DAYS, Bindable.listOf(String.class))
+                .orElse(List.of());
+        Set<LocalDate> days = new HashSet<>();
+        for (String value : values) {
+            if (!value.isBlank()) {
+                days.add(parseDay(value.strip()));
+            }
+        }
+        return days;
+    }
+
+    private static LocalDate parseDay(String value) {
+        try {
+            return LocalDate.parse(value);
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("Invalid date in " + ADDITIONAL_CLOSING_DAYS + ": " + value, e);
+        }
     }
 
     @Bean

@@ -13,6 +13,9 @@ spring:
 banking:
   time-zone: Europe/Rome
   cut-off-time: "16:00"
+  # Closing days added to the TARGET closing days, as ISO dates: a YAML list, for
+  # example ["2027-06-02", "2027-11-01"], or a comma-separated value. None by default.
+  additional-closing-days: []
   execution:
     # Execution of due transfers: weekdays at 16:30, in the time zone above. Keep it
     # after the cut-off time, or transfers submitted in between wait for the next run.

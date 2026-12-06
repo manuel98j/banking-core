@@ -51,7 +51,7 @@ curl -s -X POST localhost:8080/api/accounts/DE89370400440532013000/block
 |---|---|---|
 | Submit a transfer: limits, fee, execution date, debit of amount and fee | account holder | `POST /api/transfers` |
 | Cancel a transfer not executed yet, with a full refund to the debtor | account holder | `POST /api/transfers/{id}/cancel` |
-| Execute the transfers due today: an internal creditor is credited, or the transfer is rejected and refunded if the creditor's account is blocked; a transfer towards another bank is considered sent | scheduler | `banking.execution.cron`, weekdays at 16:30; TARGET closing days are skipped |
+| Execute the transfers due today: an internal creditor is credited, or the transfer is rejected and refunded if the creditor's account is blocked; a transfer towards another bank is considered sent | scheduler | `banking.execution.cron`, weekdays at 16:30; TARGET closing days and those in `banking.additional-closing-days` are skipped |
 | Block or unblock an account | back-office operator | `POST /api/accounts/{iban}/block`, `POST /api/accounts/{iban}/unblock` |
 
 Nothing can be debited or credited on a blocked account, refunds included: a
@@ -100,7 +100,7 @@ transfer stays authorized and is tried again by the next run.
 | Closing days: Saturday, Sunday, 1/1, Good Friday, Easter Monday, 1/5, 25 and 26/12 | TARGET closing days of T2, European Central Bank |
 | Rounding to two decimals with `HALF_EVEN` | banker's rounding |
 | Withholding tax on interest (parameter, 26% in Italy) | Italian tax law |
-| Amount limits, fees, cut-off time, interest rate | parameters defined for the thesis |
+| Amount limits, fees, cut-off time, additional closing days, interest rate | parameters defined for the thesis |
 
 ## Measurements
 

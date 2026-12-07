@@ -6,11 +6,15 @@ Always record the commit, so that every number stays reproducible.
 Commands: `mvn verify` (coverage, report in `target/site/jacoco`) and
 `mvn -Pmutation verify` (mutation testing, report in `target/pit-reports`).
 PIT scope: classes and tests in the `io.github.manuel98j.banking.domain`
-package, default mutation operators (`DEFAULTS`). From the second measurement on,
-JaCoCo coverage merges unit and integration tests; the domain figures below come
-almost entirely from the unit tests. Rows marked *experiment* measure the suite of
-the experiment instead (`mvn clean -Pexperiment,mutation verify`, see
-[experiment.md](experiment.md)), which tests the domain only.
+package, with the operators PIT activates by default: `pom.xml` configures none,
+so this is not the `DEFAULTS` group, which is a different set. From the second
+measurement on, JaCoCo coverage merges unit and integration tests; the domain
+figures below come almost entirely from the unit tests. Rows marked *experiment*
+measure the suite of the experiment instead (`mvn clean -Pexperiment,mutation verify`,
+see [experiment.md](experiment.md)), which tests the domain only.
+
+Start every measurement from `mvn clean`: JaCoCo appends to its data file, so the
+data of an earlier run, for instance of the experiment, would end up in the report.
 
 | Date | Commit | Tests | Line coverage, JaCoCo | Branch coverage, JaCoCo | Mutants | Killed | Survived | No coverage | Mutation score | PIT duration | Notes |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -20,6 +24,7 @@ the experiment instead (`mvn clean -Pexperiment,mutation verify`, see
 | 2026-12-05 | `65b6931` | 47, *experiment*, step 1 only | 80.3% model · 91.7% rules | 75.9% model · 81.3% rules | 258 | 168 | 54 | 36 | 65.1% | ~4 s | Tests from the requirements only. Measured after the starting suite below had been frozen and measured. Production code as in `5f23a1f`. |
 | 2026-12-05 | `8a6bb84` | 82, *experiment* | 100% model · 100% rules | 100% model · 100% rules | 258 | 208 | 50 | 0 | 80.6% | ~4 s | **Starting suite of the experiment**: tests from the requirements plus the tests added until full line and branch coverage. Production code as in `5f23a1f`, where the regular suite kills 211 mutants (37 survived, 10 not covered). |
 | 2026-12-05 | `dca7b9f` | 104, *experiment*, revised | 100% model · 100% rules | 100% model · 100% rules | 258 | 255 | 3 | 0 | 98.8% | ~4 s | **Revised suite** (step 4): 22 tests added and 4 changed, driven by the survivors of the starting suite. The 3 survivors are the equivalent mutants found in step 3. Production code as in `5f23a1f`. |
+| 2026-12-07 | `46e2301` | 122 unit + 17 integration | 96.4% model · 95.0% rules | 86.1% model · 89.6% rules | 258 | 211 | 37 | 10 | 81.8% | ~6 s | Code described in the thesis. Since `51078e8`: SEPA countries aligned with EPC409-09 v8.0 (`5f23a1f`), configurable additional closing days (`b1ac5d0`), every API error as RFC 9457 problem details (`46e2301`); domain coverage and mutants unchanged. Whole project, unit and integration merged: lines 597/611 (97.7%), branches 159/180 (88.3%). Of the 10 mutants with no coverage, 8 are on lines no test runs and 2 on lines reached only by tests outside the domain. Killed includes 1 timed-out mutant. |
 
 The replication of the experiment on Joda-Money, a project outside this repository, is
 recorded in [replication.md](replication.md).

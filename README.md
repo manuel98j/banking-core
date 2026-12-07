@@ -109,6 +109,9 @@ The pipeline in `.github/workflows/ci.yml` runs unit and integration tests with
 coverage on every push, then mutation testing, and fails if either of the
 thresholds defined in `pom.xml` is not met.
 
-## Next steps
+## Experiment
 
-- Building the baseline test suite for the experiment in chapter 5.
+The experiment of chapter 5 is complete. Method, measurements and findings are in
+[`docs/experiment.md`](docs/experiment.md); the survivors of the starting suite,
+classified by rule and cause, in [`docs/experiment-survivors.md`](docs/experiment-survivors.md);
+the replication on Joda-Money in [`docs/replication.md`](docs/replication.md).

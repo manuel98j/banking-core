@@ -17,9 +17,13 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.convention.TestBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -40,9 +44,17 @@ class SubmitTransferIT {
 
     private static final Logger LOG = LoggerFactory.getLogger(SubmitTransferIT.class);
 
+    private static final ZoneId ROME = ZoneId.of("Europe/Rome");
     private static final String DEBTOR = "IT60X0542811101000000123456";
     private static final String CREDITOR = "DE89370400440532013000";
     private static final Money INITIAL_BALANCE = Money.euro("1000.00");
+
+    /**
+     * Wednesday 3 March 2027 at 10:00. With the real clock the branches covered by these tests,
+     * and so the coverage of the build, would depend on the day: on a closing day there is one more.
+     */
+    @TestBean
+    private Clock clock;
 
     @Autowired
     private SubmitTransferUseCase submitTransfer;
@@ -56,6 +68,10 @@ class SubmitTransferIT {
     /** The real repository; individual tests can make it fail. */
     @MockitoSpyBean
     private TransferRepository transfers;
+
+    static Clock clock() {
+        return Clock.fixed(LocalDateTime.of(2027, 3, 3, 10, 0).atZone(ROME).toInstant(), ROME);
+    }
 
     @BeforeEach
     void setUp() {

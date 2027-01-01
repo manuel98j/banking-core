@@ -64,7 +64,8 @@ The mutation analysis took 24 seconds, the whole PIT run 28.
 
 Compared with the case study: the starting suite covers every line and branch of
 the domain and kills 80.6% of its mutants; Joda-Money's suite covers about 97% and
-kills 81.8%. In both, high coverage leaves about one mutant in five alive.
+kills 81.8%. In both, high coverage leaves many mutants alive: 19.4% in the case
+study and 17.4% in Joda-Money, besides the 7 mutants its tests do not reach.
 
 ## Classification of a sample of the survivors
 
@@ -93,9 +94,13 @@ survivors were applied by hand and the original suite run in a new JVM: 3, 3 and
 | **Total** | **40** | **100%** | |
 
 Equivalent mutants by kind: 11 where the same exception is thrown anyway and only
-its message or origin changes (a null check removed before code that dereferences
-the same value), 5 in `hashCode`, 3 where no input changes the behaviour, 1 where
-the documentation leaves the choice open.
+its message or origin changes (in 9 a null check is removed before code that
+dereferences the same value, in 2 a parse error is reported with another message),
+5 in `hashCode`, 3 where no input changes the behaviour, 1 where the documentation
+leaves the choice open.
+
+The intervals use the normal approximation with the correction for a finite
+population (40 survivors sampled out of 164).
 
 Leaving out the estimated 82 equivalent mutants, the mutation score of Joda-Money
 rises from 81.8% to 89.6% (87.4–92.0%); counting the estimated false survivors as
@@ -106,13 +111,13 @@ killed too, to about 91%.
 - **High coverage, many survivors.** As in the case study, about 97% of lines and
   branches covered still leaves 164 mutants alive.
 - **Equivalent mutants weigh much more here: half of the sample against 3 of 50
-  in the case study.** Most come from a style choice: the library checks its
-  arguments with a `void` helper, `MoneyUtils.checkNotNull`, and PIT removes each
-  call; when the next statement dereferences the same value, the same
-  `NullPointerException` is thrown anyway. The case study uses
-  `Objects.requireNonNull`, which returns a value: PIT's default operators only
-  remove calls to methods that return nothing. The raw mutation score
-  underestimates Joda-Money's suite more than the case study's.
+  in the case study.** Nearly half of them, 9 of 20, come from a style choice: the
+  library checks its arguments with `void` helpers (`checkNotNull` in `MoneyUtils`
+  and in `MoneyFormatter`), and PIT removes each call; when the code that follows
+  dereferences the same value, the same `NullPointerException` is thrown anyway. The
+  case study uses `Objects.requireNonNull`, which returns a value: PIT's default
+  operators only remove calls to methods that return nothing. The raw mutation
+  score underestimates Joda-Money's suite more than the case study's.
 - **False survivors appear again**, this time from static state in the production
   code: currency data loaded in the static initialisation and a static cache of
   localized styles. PIT runs many mutants in the same JVM, so code that runs only

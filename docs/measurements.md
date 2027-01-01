@@ -16,6 +16,11 @@ see [experiment.md](experiment.md)), which tests the domain only.
 Start every measurement from `mvn clean`: JaCoCo appends to its data file, so the
 data of an earlier run, for instance of the experiment, would end up in the report.
 
+Up to `fac260b` the branch coverage of the whole project depends on the day of the
+run: `SubmitTransferIT` used the system clock, and on a closing day its submissions
+take one more branch of `BusinessCalendar.executionDate` (160/180 instead of
+159/180). Its clock is now fixed on a business day.
+
 | Date | Commit | Tests | Line coverage, JaCoCo | Branch coverage, JaCoCo | Mutants | Killed | Survived | No coverage | Mutation score | PIT duration | Notes |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | 2026-11-26 | `ec2451b` | 70 | 92.3% model · 93.7% rules | 84.6% model · 87.5% rules | 231 | 175 | 35 | 21 | 75.8% | ~6 s | Initial skeleton; killed includes 1 timed-out mutant. **Not the baseline of the experiment**: the starting suite for chapter 5 must be built with the method stated in the thesis. |
@@ -25,6 +30,7 @@ data of an earlier run, for instance of the experiment, would end up in the repo
 | 2026-12-05 | `8a6bb84` | 82, *experiment* | 100% model · 100% rules | 100% model · 100% rules | 258 | 208 | 50 | 0 | 80.6% | ~4 s | **Starting suite of the experiment**: tests from the requirements plus the tests added until full line and branch coverage. Production code as in `5f23a1f`, where the regular suite kills 211 mutants (37 survived, 10 not covered). |
 | 2026-12-05 | `dca7b9f` | 104, *experiment*, revised | 100% model · 100% rules | 100% model · 100% rules | 258 | 255 | 3 | 0 | 98.8% | ~4 s | **Revised suite** (step 4): 22 tests added and 4 changed, driven by the survivors of the starting suite. The 3 survivors are the equivalent mutants found in step 3. Production code as in `5f23a1f`. |
 | 2026-12-07 | `46e2301` | 122 unit + 17 integration | 96.4% model · 95.0% rules | 86.1% model · 89.6% rules | 258 | 211 | 37 | 10 | 81.8% | ~6 s | Code described in the thesis. Since `51078e8`: SEPA countries aligned with EPC409-09 v8.0 (`5f23a1f`), configurable additional closing days (`b1ac5d0`), every API error as RFC 9457 problem details (`46e2301`); domain coverage and mutants unchanged. Whole project, unit and integration merged: lines 597/611 (97.7%), branches 159/180 (88.3%). Of the 10 mutants with no coverage, 8 are on lines no test runs and 2 on lines reached only by tests outside the domain. Killed includes 1 timed-out mutant. |
+| 2027-01-01 | `f7b7210` | 126 unit + 17 integration | 96.4% model · 95.0% rules | 86.1% model · 89.6% rules | 258 | 211 | 37 | 10 | 81.8% | ~6 s | Since `46e2301`, the code described in the thesis: fixed clock in `SubmitTransferIT` (`6ee1dbb`); transfer requests with oversized amounts or null characters rejected with 400 (`f7b7210`), four new tests. The domain is unchanged, and so are its coverage and mutants. Whole project, unit and integration merged: lines 597/611 (97.7%), branches 159/180 (88.3%), measured on a closing day. Killed includes 1 timed-out mutant. |
 
 The replication of the experiment on Joda-Money, a project outside this repository, is
 recorded in [replication.md](replication.md).

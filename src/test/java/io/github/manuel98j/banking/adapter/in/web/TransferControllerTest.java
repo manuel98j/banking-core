@@ -15,6 +15,8 @@ import io.github.manuel98j.banking.domain.rules.LimitPolicy;
 import io.github.manuel98j.banking.domain.rules.TransferSettlement;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -127,6 +129,35 @@ class TransferControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(400));
+    }
+
+    /**
+     * Written out in full, these amounts have millions of digits or overflow: the request is
+     * refused before the domain tries to round them to two decimal places.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"1e600000000", "1E3", "100000000000000000000000000000000"})
+    void anAmountThatIsNotAPlainShortNumberReturns400(String amount) throws Exception {
+        mockMvc.perform(post("/api/transfers").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"debtorIban": "IT60X0542811101000000123456",
+                         "creditorIban": "DE89370400440532013000",
+                         "amount": "%s"}
+                        """.formatted(amount)))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
+    }
+
+    /** PostgreSQL cannot store the null character in a text column. */
+    @Test
+    void remittanceInfoWithANullCharacterReturns400() throws Exception {
+        mockMvc.perform(post("/api/transfers").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"debtorIban": "IT60X0542811101000000123456",
+                         "creditorIban": "DE89370400440532013000",
+                         "amount": "100.00",
+                         "remittanceInfo": "Invoice\\u000012"}
+                        """))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON));
     }
 
     @Test

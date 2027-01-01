@@ -6,6 +6,7 @@ import io.github.manuel98j.banking.application.port.in.SubmitTransferUseCase.Sub
 import io.github.manuel98j.banking.domain.model.Transfer;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -42,11 +43,18 @@ public class TransferController {
         return TransferResponse.from(cancelTransfer.cancel(id));
     }
 
+    /**
+     * The amount must be short and in plain notation: written with an exponent, a few characters
+     * such as "1e100000000" become a number of a hundred million digits. The null character
+     * cannot be stored by PostgreSQL. The domain checks everything else.
+     */
     public record TransferRequest(
             @NotBlank String debtorIban,
             @NotBlank String creditorIban,
-            @NotBlank String amount,
-            @Size(max = Transfer.MAX_REMITTANCE_INFO_LENGTH) String remittanceInfo) {
+            @NotBlank @Size(max = MAX_AMOUNT_LENGTH) @Pattern(regexp = "[^eE]*") String amount,
+            @Size(max = Transfer.MAX_REMITTANCE_INFO_LENGTH) @Pattern(regexp = "[^\\x00]*") String remittanceInfo) {
+
+        private static final int MAX_AMOUNT_LENGTH = 32;
     }
 
     public record TransferResponse(UUID id, String status, String amount, String fee,
